@@ -26,12 +26,15 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Update npm
-        run: npm install -g npm@11.19.0
+        run: |
+          npm install --global npm@11.19.0
+          hash -r
 
       - name: Check Node and npm versions
         run: |
           node --version
           npm --version
+          npm config get prefix
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -53,7 +56,8 @@ jobs:
         run: yes | sdkmanager --licenses
 
       - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973"
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973"
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -61,7 +65,7 @@ jobs:
 
       - name: Build frontend
         working-directory: frontend
-        run: npm run build
+        run: npm run build:tauri
 
       - name: Build Android APK
         working-directory: android
