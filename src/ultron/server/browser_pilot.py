@@ -76,11 +76,17 @@ TOOLS = [
             "name": "chrome_pilot_scroll",
             "description": (
                 "Scroll the user's active Chrome page up or down. The extension may "
-                "skip asking only if the user explicitly enabled its experimental setting."
+                "skip asking only if the user explicitly enabled its experimental "
+                "setting."
             ),
             "parameters": {
                 "type": "object",
-                "properties": {"direction": {"type": "string", "enum": ["up", "down"]}},
+                "properties": {
+                    "direction": {
+                        "type": "string",
+                        "enum": ["up", "down"],
+                    }
+                },
                 "required": ["direction"],
             },
         },
