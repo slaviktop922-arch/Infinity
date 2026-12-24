@@ -1,5 +1,12 @@
 const RISKY = /\b(buy|pay|purchase|checkout|order|book|send|submit|publish|post|delete|remove|transfer|withdraw|deposit|subscribe|sign.?out|log.?out|password|payment|card|bank)\b/i;
 let lastNonUltronTabId = null;
+
+// The MV3 worker can be suspended between actions. Restore the last usable tab
+// so returning to the Ultron tab does not make Pilot lose its target.
+chrome.storage.session.get({lastNonUltronTabId:null}).then(({lastNonUltronTabId:id}) => {
+  if (Number.isInteger(id)) lastNonUltronTabId = id;
+}).catch(() => {});
+
 chrome.tabs.onActivated.addListener(async ({tabId}) => {
   try {
     const tab = await chrome.tabs.get(tabId);
@@ -12,6 +19,7 @@ chrome.tabs.onActivated.addListener(async ({tabId}) => {
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   const saved = await chrome.storage.local.get({targetTabId:null});
   if (saved.targetTabId === tabId) await chrome.storage.local.remove("targetTabId");
+  if (lastNonUltronTabId === tabId) lastNonUltronTabId = null;
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -40,7 +48,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === "ULTRON_PILOT_DISPATCH") {
     (async () => {
       const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-      const saved = await chrome.storage.local.get({targetTabId:null});
+      const saved = await chrome.storage.local.get({targetTabId:null,experimental:false});
       let tab = null;
       if (saved.targetTabId) {
         try { tab = await chrome.tabs.get(saved.targetTabId); } catch {
@@ -53,6 +61,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       if (!tab?.id) throw new Error("Сначала выбери вкладку приложения в меню расширения Ultron Pilot.");
       if (!/^https?:/.test(tab.url || "")) throw new Error("Эту страницу Chrome нельзя контролировать.");
+
+      // Approval dialogs are rendered inside the target page. If that page is
+      // in the background, the user cannot see or answer them and the brain waits
+      // until its command times out. Bring it forward before every action that
+      // requires approval. Read-only and explicitly opted-in background scrolling
+      // can continue without switching tabs.
+      const kind = message.action?.kind;
+      const needsApproval = kind !== "read" && !(kind === "scroll" && saved.experimental);
+      if (needsApproval) {
+        await chrome.windows.update(tab.windowId, {focused:true});
+        await chrome.tabs.update(tab.id, {active:true});
+      }
+
       let result;
       try {
         result = await chrome.tabs.sendMessage(tab.id, {

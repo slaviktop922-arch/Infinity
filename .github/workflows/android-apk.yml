@@ -1,17 +1,22 @@
-name: Build Ultron Lite Android APK
+name: Build Ultron Android APK
 
 on:
   workflow_dispatch:
   push:
     tags:
       - "v*"
+  pull_request:
+    paths:
+      - "android/**"
+      - "frontend/**"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build Ultron Lite
+    name: Build Ultron
     runs-on: ubuntu-22.04
 
     steps:
@@ -66,11 +71,6 @@ jobs:
         working-directory: frontend
         run: npm run build:tauri
 
-      - name: Disable Pilot for Lite APK
-        run: |
-          chmod +x ./disable-pilot.sh
-          ./disable-pilot.sh
-
       - name: Build Android APK
         working-directory: android
         run: |
@@ -80,7 +80,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Ultron-Lite-Android-APK
+          name: Ultron-Android-APK
           path: android/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14

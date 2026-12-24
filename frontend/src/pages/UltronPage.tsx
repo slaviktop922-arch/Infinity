@@ -301,6 +301,7 @@ export function UltronPage() {
   const [vision, setVision] = useState(false);
   // Pilot mode: Ultron drives the PC; the server owns it, so this only mirrors and switches it.
   const [pilot, setPilot] = useState('');
+  const sayRef = useRef<(line: Line) => void>(() => undefined);
   // On a phone, Pilot works in other apps (lib/pilot.ts). It asks for support at every switch-on.
   const [flying, setFlying] = useState(false);
   const flyingRef = useRef(flying);
@@ -360,6 +361,7 @@ export function UltronPage() {
     if (!pilot || onPhone() || isTauri()) return;
     let stopped = false;
     let busy = false;
+    let lastError = '';
     const poll = async () => {
       if (stopped || busy) return;
       busy = true;
@@ -367,7 +369,10 @@ export function UltronPage() {
         const next = await fetch(hub() + '/v1/ultron/browser/next', { headers: authHeaders() });
         if (!next.ok) throw new Error(`Browser Pilot bridge HTTP ${next.status}`);
         const command = (await next.json()).command;
-        if (!command?.id || !command?.action) return;
+        if (!command?.id || !command?.action) {
+          lastError = '';
+          return;
+        }
         const reply = await new Promise<{ ok: boolean; result?: Record<string, unknown>; error?: string }>((resolve) => {
           const timer = window.setTimeout(() => {
             window.removeEventListener('message', onResult);
@@ -382,13 +387,20 @@ export function UltronPage() {
           window.addEventListener('message', onResult);
           window.postMessage({ type: 'ULTRON_PILOT_COMMAND', requestId: command.id, action: command.action }, location.origin);
         });
-        await fetch(hub() + '/v1/ultron/browser/result', {
+        const posted = await fetch(hub() + '/v1/ultron/browser/result', {
           method: 'POST',
           headers: authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ id: command.id, result: reply }),
         });
+        if (!posted.ok) throw new Error(`Browser Pilot result HTTP ${posted.status}`);
+        lastError = '';
       } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
         console.warn('[ultron] Chrome Pilot bridge:', error);
+        if (!stopped && message !== lastError) {
+          lastError = message;
+          sayRef.current({ role: 'system', text: `Browser Pilot connection problem: ${message}` });
+        }
       } finally {
         busy = false;
       }
@@ -732,6 +744,7 @@ export function UltronPage() {
   }, []);
 
   const say = useCallback((line: Line) => setLog((l) => [...l.slice(-60), line]), []);
+  sayRef.current = say;
 
   // ---------------------------------------------------------------- recording
   const startRecorder = useCallback(() => {
@@ -1049,6 +1062,19 @@ export function UltronPage() {
         abortRef.current = null;
         return go('idle');
       }
+      // In Android Pilot mode, route the user's request to Pilot BEFORE the
+      // instant-command parser. Otherwise commands such as "open Settings" are
+      // consumed by the normal Ultron shortcuts and Pilot never gets the request.
+      if (onPhone() && flyingRef.current) {
+        const said = await fly(text, loadLink(), abort.signal);
+        if (runId !== runIdRef.current) return;
+        say({ role: 'ultron', text: said });
+        go('speaking');
+        await playBrowser(said, runId);
+        if (runId !== runIdRef.current) return;
+        abortRef.current = null;
+        return resume();
+      }
       const command = onPhone() ? parseCommand(text, isSynced()) : null;
       const did = (onPhone() && !isSynced() && memoryCommand(text)) || (command && (await runCommand(command)));
       if (runId !== runIdRef.current) return;
@@ -1056,16 +1082,6 @@ export function UltronPage() {
         say({ role: 'ultron', text: did });
         go('speaking');
         await playBrowser(did, runId);
-        if (runId !== runIdRef.current) return;
-        abortRef.current = null;
-        return resume();
-      }
-      if (onPhone() && flyingRef.current) {
-        const said = await fly(text, loadLink(), abort.signal);
-        if (runId !== runIdRef.current) return;
-        say({ role: 'ultron', text: said });
-        go('speaking');
-        await playBrowser(said, runId);
         if (runId !== runIdRef.current) return;
         abortRef.current = null;
         return resume();
