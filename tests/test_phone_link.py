@@ -77,10 +77,13 @@ def test_hosted_web_deployment_bypasses_pairing_but_keeps_api_auth(monkeypatch):
     # denied until the browser supplies the server API key.
     assert client.get("/health", headers=PHONE).status_code == 200
     assert client.get("/v1/models", headers=PHONE).status_code == 401
-    assert client.get(
-        "/v1/models",
-        headers={**PHONE, "authorization": "Bearer test-secret"},
-    ).status_code == 200
+    assert (
+        client.get(
+            "/v1/models",
+            headers={**PHONE, "authorization": "Bearer test-secret"},
+        ).status_code
+        == 200
+    )
 
 
 def test_history_dedups_by_id(client):
