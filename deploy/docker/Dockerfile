@@ -1,18 +1,13 @@
-# Base images are pinned to an immutable digest (in addition to a human-readable
-# tag) so every build resolves the exact same layers — reproducible builds and
-# safe rollbacks (#563).
-
+# Base images are pinned to immutable digests for reproducible builds.
 # Stage 1: Build frontend SPA
 FROM node:22.23.0-slim@sha256:d9f850096136edbc402debdd8729579a288aac64574ada0ff4db26b6ae58b0b2 AS frontend
-# Public Supabase anon key for the savings leaderboard; empty by default so
-# the image's leaderboard stays disabled (#589). Pass --build-arg to enable.
 ARG OPENJARVIS_LEADERBOARD_PUBLIC_ANON=
 
 WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
 RUN npm install --global "$(node -p 'require("./package.json").packageManager')" && \
     npm ci --ignore-scripts
-COPY frontend/ .
+COPY frontend/ ./
 RUN VITE_SUPABASE_ANON_KEY="${OPENJARVIS_LEADERBOARD_PUBLIC_ANON}" npm run build
 
 # Stage 2: Build Python package
@@ -31,28 +26,21 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
 
 WORKDIR /app
 
-# Install dependencies from the committed lockfile (#567). `uv export --frozen`
-# reads uv.lock as-is (no re-resolution) and emits a fully pinned, hash-verified
-# requirements set; `--no-deps` then installs exactly that set. This is a
-# separate layer from the source copy so dependency installs stay cached when
-# only application code changes.
+# Install server + Google Gemini provider dependencies from the committed lockfile.
 COPY pyproject.toml uv.lock README.md ./
 RUN pip install --no-cache-dir uv && \
-    uv export --frozen --no-dev --extra server --no-emit-project > requirements.txt && \
+    uv export --frozen --no-dev --extra server --extra inference-google --no-emit-project > requirements.txt && \
     uv pip install --system --no-deps -r requirements.txt && \
     uv pip install --system --no-deps "maturin>=1.12.6,<2"
 
-# Copy the source and the non-src force-include paths (see pyproject
-# [tool.hatch.build.targets.wheel.force-include]) before building the project.
 COPY src/ src/
 COPY rust/ rust/
 COPY scripts/install scripts/install
 COPY configs/ultron/examples configs/ultron/examples
 
-# Copy built frontend into the server static directory
+# Copy built frontend into the server static directory.
 COPY --from=frontend /src/ultron/server/static src/ultron/server/static/
 
-# Install the project itself without re-resolving dependencies.
 RUN uv pip install --system --no-deps . && \
     maturin build --release \
         --manifest-path rust/crates/ultron-python/Cargo.toml \
@@ -70,9 +58,6 @@ COPY --from=builder /usr/local /usr/local
 COPY --from=builder /app /app
 WORKDIR /app
 
-# Run as an unprivileged user — the server needs no root privileges, so dropping
-# them limits the blast radius of a compromise (#565). The app writes only to
-# $HOME (config/cache/state), which is owned by this user.
 RUN groupadd --system --gid 10001 openjarvis && \
     useradd --system --uid 10001 --gid openjarvis \
         --create-home --home-dir /home/openjarvis openjarvis
@@ -80,9 +65,5 @@ ENV HOME=/home/openjarvis
 USER openjarvis
 
 EXPOSE 8000
-
-# Keep `ultron` as the image entrypoint so Docker and Compose command overrides
-# remain subcommands (for example, `docker run IMAGE serve ...`). Platforms
-# such as Render replace CMD while preserving this entrypoint.
 ENTRYPOINT ["ultron"]
 CMD ["serve", "--host", "0.0.0.0", "--port", "8000"]
