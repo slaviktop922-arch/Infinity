@@ -1,4 +1,4 @@
-name: Build OpenUltron Android APK
+name: Build Ultron Lite Android APK
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Ultron Lite
     runs-on: ubuntu-22.04
 
     steps:
@@ -25,16 +25,12 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Update npm
+      - name: Setup npm
         run: |
           npm install --global npm@11.19.0
           hash -r
-
-      - name: Check Node and npm versions
-        run: |
           node --version
           npm --version
-          npm config get prefix
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -57,7 +53,10 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973"
+          sdkmanager "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;27.0.12077973"
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -67,15 +66,21 @@ jobs:
         working-directory: frontend
         run: npm run build:tauri
 
+      - name: Disable Pilot for Lite APK
+        run: |
+          chmod +x ./disable-pilot.sh
+          ./disable-pilot.sh
+
       - name: Build Android APK
         working-directory: android
         run: |
-          ../frontend/node_modules/.bin/tauri android build --apk --debug --target aarch64
+          ../frontend/node_modules/.bin/tauri android build \
+            --apk --debug --target aarch64
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: OpenUltron-Android-APK
+          name: Ultron-Lite-Android-APK
           path: android/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
