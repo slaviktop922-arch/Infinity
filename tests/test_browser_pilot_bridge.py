@@ -76,3 +76,24 @@ def test_browser_pilot_tools_are_registered():
         "chrome_pilot_type",
         "chrome_pilot_scroll",
     } <= names
+
+def test_hosted_web_deployment_allows_remote_ui_route(monkeypatch):
+    from starlette.requests import Request
+
+    from ultron import phone_link
+    from ultron.server import ultron_brain
+
+    monkeypatch.setattr(phone_link, "WEB_DEPLOYMENT", True)
+    request = Request(
+        {
+            "type": "http",
+            "method": "GET",
+            "path": "/v1/ultron/browser/next",
+            "headers": [(b"host", b"openultron.onrender.com")],
+            "query_string": b"",
+            "server": ("openultron.onrender.com", 443),
+            "scheme": "https",
+        }
+    )
+    # Hosted deployments rely on API-key middleware rather than phone pairing.
+    ultron_brain._check(request)
