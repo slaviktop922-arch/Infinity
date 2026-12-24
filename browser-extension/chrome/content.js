@@ -97,7 +97,10 @@
       if (!/^https?:\\/\\//i.test(url)) throw new Error("Разрешены только HTTP и HTTPS адреса.");
       detail = "Открыть сайт " + url + " в текущей вкладке Chrome?";
     } else if (kind === "read") {
-      return {title:document.title,url:location.href,text:(document.body?.innerText || "").slice(0,4000)};
+      showCursor();
+      const page = {title:document.title,url:location.href,text:(document.body?.innerText || "").slice(0,4000)};
+      setTimeout(hideCursor,700);
+      return page;
     } else {
       throw new Error("Неизвестная команда Pilot");
     }
@@ -135,7 +138,13 @@
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message?.type === "ULTRON_PILOT_EXECUTE") {
-      execute(message.action).then(result=>sendResponse({ok:true,result})).catch(error=>sendResponse({ok:false,error:error.message}));
+      execute(message.action)
+        .then(result => sendResponse({
+          ok: !result?.cancelled,
+          result,
+          error: result?.cancelled ? "User cancelled the action." : ""
+        }))
+        .catch(error => sendResponse({ok:false,error:error.message}));
       return true;
     }
   });
