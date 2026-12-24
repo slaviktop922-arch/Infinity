@@ -88,7 +88,8 @@
       target = findField(action.field);
       if (!target) throw new Error("Не найдено поле: " + action.field);
       if (/password|passcode|pin|otp|cvv|card|bank/i.test((action.field || "") + " " + target.type)) throw new Error("Ввод паролей, кодов и платёжных данных заблокирован.");
-      detail = "Ввести текст в поле «" + action.field + "» на " + location.hostname + "?";
+      detail = "Ввести текст в поле «" + action.field + "» на " + location.hostname +
+        (action.pressEnter ? " и отправить форму?" : "?");
     } else if (kind === "scroll") {
       detail = "Прокрутить страницу " + (action.direction === "up" ? "вверх" : "вниз") + "?";
     } else if (kind === "navigate") {
