@@ -111,7 +111,7 @@ export function InputArea() {
     available: speechAvailable,
     startRecording,
     stopRecording,
-  } = useSpeech(speechLanguage);
+  } = useSpeech(speechLanguage || 'ru');
 
   // Abort in-flight stream when the user switches models mid-generation.
   // This prevents errors from trying to continue a stream with a stale model.
