@@ -10,6 +10,7 @@ Unpairing deletes it, which locks every phone out at once.
 
 from __future__ import annotations
 
+import os
 import secrets
 
 from ultron.core.paths import get_config_dir
@@ -17,6 +18,7 @@ from ultron.core.paths import get_config_dir
 KEY = get_config_dir() / "phone.key"
 HEADER = "x-ultron-phone"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
+WEB_DEPLOYMENT = os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in {"1", "true", "yes"}
 
 
 def paired() -> bool:
@@ -71,9 +73,7 @@ def guard_middleware(app):  # noqa: ANN001, ANN201
         # Hosted browser UI: allow normal HTTP page/static requests through this
         # device-pairing gate. The public API remains protected by
         # AuthMiddleware (OPENJARVIS_API_KEY). WebSockets stay phone-paired.
-        import os
-        web_deployment = os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in {"1", "true", "yes"}
-        if web_deployment and scope["type"] in ("http", "websocket"):
+        if WEB_DEPLOYMENT and scope["type"] in ("http", "websocket"):
             await app(scope, receive, send)
             return
         if scope["type"] in ("http", "websocket"):
