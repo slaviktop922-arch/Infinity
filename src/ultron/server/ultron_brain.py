@@ -493,7 +493,9 @@ def web_search(query: str) -> list[dict[str, str]]:
 _GUARD_INTRO = (
     "You have tools for live data (get_weather, web_search), Gmail (check_email, draft_email) and "
     "the user's PC app usage (app_usage), and PC control (open_app, open_website, system_status, close_app, "
-    "clean_temp_files, startup_apps, set_startup_app), and Ultron's own separate browser (browser_open, "
+    "clean_temp_files, startup_apps, set_startup_app), the user's own Chrome tab via Browser Pilot "
+    "(chrome_pilot_navigate, chrome_pilot_read, chrome_pilot_click, chrome_pilot_type, chrome_pilot_scroll), "
+    "and Ultron's own separate browser (browser_open, "
     "browser_read, browser_click, browser_type, browser_key, browser_devtools), only when the user asks for "
     "Ultron's browser. "
 )
@@ -574,6 +576,7 @@ def _modules() -> tuple[Any, ...]:
     from ultron.server import (
         assistant_tools,
         browser_control,
+        browser_pilot,
         pc_control,
         self_dev,
         sentinel_mode,
@@ -582,6 +585,7 @@ def _modules() -> tuple[Any, ...]:
     modules: list[Any] = [
         pc_control,
         browser_control,
+        browser_pilot,
         assistant_tools,
         sentinel_mode,
         self_dev,
@@ -2281,6 +2285,30 @@ def ultron_reply_stream(req: _ReplyRequest, request: Request) -> StreamingRespon
 
 class _SpeakRequest(BaseModel):
     text: str = Field(max_length=1500)
+
+
+@ultron_router.get("/v1/ultron/browser/next")
+def ultron_browser_next(request: Request) -> dict[str, Any]:
+    """Return one pending browser command to the authenticated Ultron HUD."""
+    _check(request)
+    from ultron.server import browser_pilot_bridge
+
+    return {"command": browser_pilot_bridge.take_next()}
+
+
+@ultron_router.post("/v1/ultron/browser/result")
+def ultron_browser_result(request: Request, body: dict[str, Any]) -> dict[str, bool]:
+    """Complete a browser command relayed by the installed Chrome extension."""
+    _check(request, json_body=True)
+    command_id = str(body.get("id", ""))[:64]
+    result = body.get("result")
+    if not command_id or not isinstance(result, dict):
+        raise HTTPException(status_code=400, detail="A command id and result object are required.")
+    from ultron.server import browser_pilot_bridge
+
+    if not browser_pilot_bridge.complete(command_id, result):
+        raise HTTPException(status_code=404, detail="Browser command expired or was already completed.")
+    return {"ok": True}
 
 
 @ultron_router.post("/v1/ultron/speak")
