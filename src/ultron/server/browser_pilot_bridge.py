@@ -33,10 +33,15 @@ def dispatch(action: dict[str, Any], timeout: float = 75.0) -> dict[str, Any]:
 
 
 def take_next() -> dict[str, Any] | None:
-    try:
-        return _PENDING.get_nowait()
-    except queue.Empty:
-        return None
+    # A tool call may time out while still queued. Never execute an expired command.
+    while True:
+        try:
+            command = _PENDING.get_nowait()
+        except queue.Empty:
+            return None
+        with _LOCK:
+            if command["id"] in _WAITING:
+                return command
 
 
 def complete(command_id: str, result: dict[str, Any]) -> bool:
