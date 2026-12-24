@@ -142,7 +142,7 @@ function loadSettings(): Settings {
     // An older build saved the humanoid as an orb style; it is a separate look now.
     if (saved.orb !== 'neural' && saved.orb !== 'classic') delete saved.orb;
     const sharedLanguage = useAppStore.getState().settings.speechLanguage;
-    return { ...DEFAULTS, ...saved, lang: saved.lang || sharedLanguage || DEFAULTS.lang };
+    return { ...DEFAULTS, ...saved, lang: sharedLanguage || saved.lang || DEFAULTS.lang };
   } catch {
     return DEFAULTS;
   }
