@@ -301,6 +301,7 @@ export function UltronPage() {
   const [vision, setVision] = useState(false);
   // Pilot mode: Ultron drives the PC; the server owns it, so this only mirrors and switches it.
   const [pilot, setPilot] = useState('');
+  const sayRef = useRef<(line: Line) => void>(() => undefined);
   // On a phone, Pilot works in other apps (lib/pilot.ts). It asks for support at every switch-on.
   const [flying, setFlying] = useState(false);
   const flyingRef = useRef(flying);
@@ -398,7 +399,7 @@ export function UltronPage() {
         console.warn('[ultron] Chrome Pilot bridge:', error);
         if (!stopped && message !== lastError) {
           lastError = message;
-          say({ role: 'system', text: `Browser Pilot connection problem: ${message}` });
+          sayRef.current({ role: 'system', text: `Browser Pilot connection problem: ${message}` });
         }
       } finally {
         busy = false;
@@ -407,7 +408,7 @@ export function UltronPage() {
     const timer = window.setInterval(() => void poll(), 500);
     void poll();
     return () => { stopped = true; window.clearInterval(timer); };
-  }, [pilot, say]);
+  }, [pilot]);
   // Phone: which camera(s) are on, and which bottom sheet is open.
   const [cam, setCam] = useState<Cam>('back');
   const camRef = useRef(cam);
@@ -743,6 +744,7 @@ export function UltronPage() {
   }, []);
 
   const say = useCallback((line: Line) => setLog((l) => [...l.slice(-60), line]), []);
+  sayRef.current = say;
 
   // ---------------------------------------------------------------- recording
   const startRecorder = useCallback(() => {
