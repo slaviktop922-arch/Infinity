@@ -7,7 +7,7 @@
     "http://localhost:5173",
     "http://127.0.0.1:5173"
   ]);
-  const RISKY = /\\b(buy|pay|purchase|checkout|order|book|send|submit|publish|post|delete|remove|transfer|withdraw|deposit|subscribe|sign.?out|log.?out|password|payment|card|bank|confirm|accept|agree)\\b/i;
+  const RISKY = /\b(buy|pay|purchase|checkout|order|book|send|submit|publish|post|delete|remove|transfer|withdraw|deposit|subscribe|sign.?out|log.?out|password|payment|card|bank|confirm|accept|agree)\b/i;
   let cursor, panel;
 
   function showCursor() {
