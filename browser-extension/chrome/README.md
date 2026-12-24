@@ -17,6 +17,6 @@ The experimental setting is deliberately limited: it may skip confirmation for s
 
 ## Current integration status
 
-The extension scaffold is separate from the hosted assistant. The web app still needs its authenticated command/approval bridge and UI wiring before Ultron can dispatch model-generated browser actions to this extension. Installing the extension alone does not enable remote AI control.
+The hosted web assistant is wired to this extension through an authenticated command queue. Keep the Ultron web tab open (it may stay in the background); the extension operates on the active website tab, asks for approval on navigation/click/type, and returns the result to the assistant. Enable **Pilot mode** in the Ultron web HUD after enabling the extension. The web server must be deployed with `OPENJARVIS_WEB_DEPLOYMENT=true` and its normal API-key authentication configured.
 
 Chrome's own internal pages (`chrome://`), extension pages, and browser settings are not controllable by content scripts.
