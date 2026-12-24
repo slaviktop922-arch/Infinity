@@ -357,7 +357,7 @@ export function UltronPage() {
   // Relay brain commands to the Chrome extension. This loop keeps working while
   // the Ultron tab is in the background; the extension acts in the active website tab.
   useEffect(() => {
-    if (!pilot || onPhone()) return;
+    if (!pilot || onPhone() || isTauri()) return;
     let stopped = false;
     let busy = false;
     const poll = async () => {
