@@ -3,7 +3,7 @@ import { transcribeAudio, fetchSpeechHealth } from '../lib/api';
 
 export type SpeechState = 'idle' | 'recording' | 'transcribing';
 
-export function useSpeech(language: 'ru' | 'uk' | 'en' | 'auto' = 'ru') {
+export function useSpeech(language: string = 'ru-RU') {
   const [state, setState] = useState<SpeechState>('idle');
   const [error, setError] = useState<string | null>(null);
   const [available, setAvailable] = useState(false);
