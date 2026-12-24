@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { SPEECH_LANGUAGES } from '../lib/speech-languages';
 import { useAppStore } from '../lib/store';
 import { ChevronDown, Crosshair, Eye, History, LayoutGrid, Mic, MicOff, Send, Settings2, Square, X } from 'lucide-react';
-import { authHeaders, synthesizeSpeech, transcribeAudio } from '../lib/api';
+import { authHeaders, isTauri, synthesizeSpeech, transcribeAudio } from '../lib/api';
 import { cameraCommand, checkLink, fetchHistory, hub, isSynced, listenOnce, loadLink, logTurn, onPhone, saveLink, shownLook, speakNative, stopNative, type Cam, type PhoneLink } from '../lib/phone';
 import { drawSphere, fire, makeMesh } from '../lib/neuralSphere';
 import { isBargeIn, isPastEcho } from '../lib/echo';
@@ -308,30 +308,95 @@ export function UltronPage() {
   const [pilotCard, setPilotCard] = useState<'old' | 'off' | 'ready' | null>(null);
   const tapPilot = () => (flyingRef.current ? setFlying(false) : void pilotState().then(setPilotCard));
   const togglePilot = async () => {
-    try {
-      const response = await fetch(`${hub()}/v1/ultron/pilot?on=${!pilot}`, {
-        method: 'POST',
-        headers: authHeaders(),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.detail || data.message || `HTTP ${response.status}`);
+    // Keep the native Windows Pilot path unchanged; Chrome extension Pilot is for the web UI.
+    if (isTauri()) {
+      try {
+        const response = await fetch(`${hub()}/v1/ultron/pilot?on=${!pilot}`, { method: 'POST', headers: authHeaders() });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || data.message || `HTTP ${response.status}`);
+        setPilot(data.on ? data.status || 'ready' : '');
+        if (!data.on) say({ role: 'system', text: data.say || 'Pilot mode is unavailable.' });
+        else void announce(data.say || 'Pilot mode on.');
+      } catch (error) {
+        say({ role: 'system', text: `Pilot mode could not be changed: ${error instanceof Error ? error.message : String(error)}` });
       }
-      setPilot(data.on ? data.status || 'ready' : '');
-      if (!data.on) {
-        // A hosted web server is not the user's Windows PC. Show the server's
-        // explanation in the chat instead of silently swallowing an unavailable state.
-        say({ role: 'system', text: data.say || 'Pilot mode is unavailable on this server.' });
-        return;
-      }
-      void announce(data.say || 'Pilot mode on. Tell me what to do on your PC.');
-    } catch (error) {
-      say({
-        role: 'system',
-        text: `Pilot mode could not be changed: ${error instanceof Error ? error.message : String(error)}`,
-      });
+      return;
     }
+    if (pilot) {
+      setPilot('');
+      void announce('Chrome Browser Pilot off.');
+      return;
+    }
+    const requestId = `pilot-ping-${Date.now()}`;
+    const available = await new Promise<{ installed: boolean; enabled: boolean }>((resolve) => {
+      const timer = window.setTimeout(() => {
+        window.removeEventListener('message', onPong);
+        resolve({ installed: false, enabled: false });
+      }, 1200);
+      const onPong = (event: MessageEvent) => {
+        if (event.source !== window || event.data?.type !== 'ULTRON_PILOT_PONG' || event.data?.requestId !== requestId) return;
+        window.clearTimeout(timer);
+        window.removeEventListener('message', onPong);
+        resolve({ installed: !!event.data.installed, enabled: !!event.data.enabled });
+      };
+      window.addEventListener('message', onPong);
+      window.postMessage({ type: 'ULTRON_PILOT_PING', requestId }, location.origin);
+    });
+    if (!available.installed) {
+      say({ role: 'system', text: 'Не найдено расширение Ultron Browser Pilot. Установи его в Chrome и перезагрузи вкладку Ultron.' });
+      return;
+    }
+    if (!available.enabled) {
+      say({ role: 'system', text: 'Расширение найдено, но Browser Pilot выключен. Включи его в меню расширений Chrome.' });
+      return;
+    }
+    setPilot('Chrome ready');
+    void announce('Chrome Browser Pilot on. I can now work in your active Chrome tab. I will ask before actions.');
   };
+
+  // Relay brain commands to the Chrome extension. This loop keeps working while
+  // the Ultron tab is in the background; the extension acts in the active website tab.
+  useEffect(() => {
+    if (!pilot || onPhone() || isTauri()) return;
+    let stopped = false;
+    let busy = false;
+    const poll = async () => {
+      if (stopped || busy) return;
+      busy = true;
+      try {
+        const next = await fetch(hub() + '/v1/ultron/browser/next', { headers: authHeaders() });
+        if (!next.ok) throw new Error(`Browser Pilot bridge HTTP ${next.status}`);
+        const command = (await next.json()).command;
+        if (!command?.id || !command?.action) return;
+        const reply = await new Promise<{ ok: boolean; result?: Record<string, unknown>; error?: string }>((resolve) => {
+          const timer = window.setTimeout(() => {
+            window.removeEventListener('message', onResult);
+            resolve({ ok: false, error: 'Chrome extension did not respond. Check that it is enabled and the target tab has been refreshed.' });
+          }, 76000);
+          const onResult = (event: MessageEvent) => {
+            if (event.source !== window || event.data?.type !== 'ULTRON_PILOT_RESULT' || event.data?.requestId !== command.id) return;
+            window.clearTimeout(timer);
+            window.removeEventListener('message', onResult);
+            resolve({ ok: !!event.data.ok, result: event.data.result, error: event.data.error });
+          };
+          window.addEventListener('message', onResult);
+          window.postMessage({ type: 'ULTRON_PILOT_COMMAND', requestId: command.id, action: command.action }, location.origin);
+        });
+        await fetch(hub() + '/v1/ultron/browser/result', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ id: command.id, result: reply }),
+        });
+      } catch (error) {
+        console.warn('[ultron] Chrome Pilot bridge:', error);
+      } finally {
+        busy = false;
+      }
+    };
+    const timer = window.setInterval(() => void poll(), 500);
+    void poll();
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [pilot]);
   // Phone: which camera(s) are on, and which bottom sheet is open.
   const [cam, setCam] = useState<Cam>('back');
   const camRef = useRef(cam);
@@ -1261,7 +1326,7 @@ export function UltronPage() {
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (!onPhone() && (d?.look === 'humanoid' || d?.look === 'orb')) setLookState(d.look);
-          setPilot(d?.pilot_on ? d.pilot_status || 'ready' : '');
+          if (isTauri()) setPilot(d?.pilot_on ? d.pilot_status || 'ready' : '');
           // "learn my voice" said to the desktop app: open the voice setup here
           const at = d?.voice_setup_at ?? 0;
           if (voiceSetupSeen.current >= 0 && at > voiceSetupSeen.current) setTour(VOICE);
@@ -1892,7 +1957,7 @@ export function UltronPage() {
                 className={`jv-vis-pill ${pilot ? 'jv-on' : ''}`}
                 onClick={togglePilot}
                 aria-pressed={!!pilot}
-                title="Pilot controls the Windows PC running the Ultron desktop app. The hosted website cannot control your device; open the Windows app to use Pilot."
+                title="Control your active Chrome tab through the Ultron Browser Pilot extension."
               >
                 <Crosshair size={16} aria-hidden /> {pilot ? `Pilot · ${pilot.slice(0, 28)}` : 'Pilot mode'}
               </button>
