@@ -7,8 +7,9 @@ This is the Chrome Manifest V3 extension for the web Browser Pilot.
 1. Open `chrome://extensions`.
 2. Enable **Developer mode**.
 3. Choose **Load unpacked**.
-4. Select this `browser-extension/chrome` folder.
+4. Select this `browser-extension/chrome` folder and accept Chrome's site-access permission.
 5. Open the extension menu and enable **Ultron Browser Pilot**.
+6. Reload the Ultron web tab once so its content script can connect.
 
 The extension injects a small content script into ordinary HTTP/HTTPS pages. It can display a red cursor and execute explicitly dispatched click, type, scroll, and read commands. It asks before actions by default. Password, PIN, OTP, CVV, and card fields are blocked.
 
