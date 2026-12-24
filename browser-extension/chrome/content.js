@@ -91,6 +91,10 @@
       detail = "Ввести текст в поле «" + action.field + "» на " + location.hostname + "?";
     } else if (kind === "scroll") {
       detail = "Прокрутить страницу " + (action.direction === "up" ? "вверх" : "вниз") + "?";
+    } else if (kind === "navigate") {
+      const url = String(action.url || "");
+      if (!/^https?:\\/\\//i.test(url)) throw new Error("Разрешены только HTTP и HTTPS адреса.");
+      detail = "Открыть сайт " + url + " в текущей вкладке Chrome?";
     } else if (kind === "read") {
       return {title:document.title,url:location.href,text:(document.body?.innerText || "").slice(0,4000)};
     } else {
@@ -99,7 +103,7 @@
 
     const prefs = await chrome.storage.local.get({ enabled:false, experimental:false });
     if (!prefs.enabled) throw new Error("Pilot выключен в расширении Chrome.");
-    const highImpact = kind === "type" || RISKY.test(action.text || "") || RISKY.test(action.field || "");
+    const highImpact = kind === "type" || kind === "navigate" || RISKY.test(action.text || "") || RISKY.test(action.field || "");
     const canSkip = prefs.experimental && !highImpact && kind === "scroll";
     if (!canSkip && !(await approval(action, detail))) return {cancelled:true};
 
@@ -114,10 +118,13 @@
         const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(target),"value")?.set;
         if (setter) setter.call(target,String(action.text || "")); else target.textContent=String(action.text || "");
         target.dispatchEvent(new Event("input",{bubbles:true})); target.dispatchEvent(new Event("change",{bubbles:true}));
+        if (action.pressEnter) target.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",code:"Enter",bubbles:true}));
+      } else if (kind === "navigate") {
+        window.location.assign(String(action.url));
       } else {
         window.scrollBy({top:action.direction==="up"?-Math.max(250,innerHeight*.7):Math.max(250,innerHeight*.7),behavior:"smooth"});
       }
-      return {ok:true};
+      return {ok:true,message:kind+" completed"};
     } finally { setTimeout(hideCursor,900); }
   }
 
@@ -129,14 +136,22 @@
   });
 
   window.addEventListener("message", async event => {
-    if (event.source !== window || !APP_ORIGINS.has(event.origin) || event.data?.type !== "ULTRON_PILOT_COMMAND") return;
+    if (event.source !== window || !APP_ORIGINS.has(event.origin)) return;
+    if (event.data?.type === "ULTRON_PILOT_PING") {
+      chrome.runtime.sendMessage({type:"ULTRON_PILOT_STATUS"}, status => {
+        window.postMessage({type:"ULTRON_PILOT_PONG",requestId:event.data.requestId,installed:!chrome.runtime.lastError,enabled:!!status?.enabled,experimental:!!status?.experimental},event.origin);
+      });
+      return;
+    }
+    if (event.data?.type !== "ULTRON_PILOT_COMMAND") return;
     const prefs = await chrome.storage.local.get({enabled:false});
     if (!prefs.enabled) {
       window.postMessage({type:"ULTRON_PILOT_RESULT",requestId:event.data.requestId,ok:false,error:"Pilot выключен в расширении Chrome."},event.origin);
       return;
     }
     chrome.runtime.sendMessage({type:"ULTRON_PILOT_DISPATCH",action:event.data.action,requestId:event.data.requestId},response=>{
-      window.postMessage({type:"ULTRON_PILOT_DISPATCH_RESULT",requestId:event.data.requestId,...(response||{ok:false,error:"Нет ответа расширения"})},event.origin);
+      const value = response || {ok:false,error:"Нет ответа расширения"};
+      window.postMessage({type:"ULTRON_PILOT_RESULT",requestId:event.data.requestId,ok:!!value.ok,result:value.result || value,error:value.error || value.result?.error || ""},event.origin);
     });
   });
 })();
