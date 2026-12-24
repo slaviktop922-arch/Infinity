@@ -3,7 +3,7 @@ import { transcribeAudio, fetchSpeechHealth } from '../lib/api';
 
 export type SpeechState = 'idle' | 'recording' | 'transcribing';
 
-export function useSpeech() {
+export function useSpeech(language: string = 'ru') {
   const [state, setState] = useState<SpeechState>('idle');
   const [error, setError] = useState<string | null>(null);
   const [available, setAvailable] = useState(false);
@@ -34,10 +34,16 @@ export function useSpeech() {
       chunksRef.current = [];
 
       recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
+        if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      recorder.onerror = () => {
+        setError('Ошибка записи микрофона. Попробуй ещё раз.');
+        setState('idle');
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
       };
 
-      recorder.start();
+      recorder.start(250);
       mediaRecorderRef.current = recorder;
       setState('recording');
     } catch (err) {
@@ -61,11 +67,13 @@ export function useSpeech() {
         streamRef.current?.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
 
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        const chunks = [...chunksRef.current];
         chunksRef.current = [];
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
 
         try {
-          const result = await transcribeAudio(blob);
+          if (!blob.size) throw new Error('Запись пустая. Удерживай запись чуть дольше.');
+          const result = await transcribeAudio(blob, 'recording.webm', language);
           setState('idle');
           resolve(result.text);
         } catch (err) {
@@ -78,7 +86,7 @@ export function useSpeech() {
 
       recorder.stop();
     });
-  }, []);
+  }, [language]);
 
   return {
     state,
