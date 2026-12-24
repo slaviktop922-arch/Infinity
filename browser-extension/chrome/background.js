@@ -1,9 +1,9 @@
-const RISKY = /\\b(buy|pay|purchase|checkout|order|book|send|submit|publish|post|delete|remove|transfer|withdraw|deposit|subscribe|sign.?out|log.?out|password|payment|card|bank)\\b/i;
+const RISKY = /\b(buy|pay|purchase|checkout|order|book|send|submit|publish|post|delete|remove|transfer|withdraw|deposit|subscribe|sign.?out|log.?out|password|payment|card|bank)\b/i;
 let lastNonUltronTabId = null;
 chrome.tabs.onActivated.addListener(async ({tabId}) => {
   try {
     const tab = await chrome.tabs.get(tabId);
-    if (!/openultron\\.onrender\\.com/.test(tab.url || "") && !/^(chrome|edge|about):/.test(tab.url || "")) {
+    if (!/openultron\.onrender\.com/.test(tab.url || "") && !/^(chrome|edge|about):/.test(tab.url || "")) {
       lastNonUltronTabId = tabId;
       await chrome.storage.session.set({lastNonUltronTabId:tabId});
     }
@@ -19,7 +19,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     (async () => {
       const tabs = await chrome.tabs.query({});
       const usable = tabs
-        .filter(tab => tab.id && /^https?:/.test(tab.url || "") && !/openultron\\.onrender\\.com/.test(tab.url || ""))
+        .filter(tab => tab.id && /^https?:/.test(tab.url || "") && !/openultron\.onrender\.com/.test(tab.url || ""))
         .map(tab => ({id:tab.id,title:tab.title || tab.url,url:tab.url,active:!!tab.active,windowId:tab.windowId}));
       const saved = await chrome.storage.local.get({targetTabId:null});
       sendResponse({tabs:usable,targetTabId:saved.targetTabId});
@@ -29,7 +29,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === "ULTRON_PILOT_SET_TARGET") {
     (async () => {
       const tab = await chrome.tabs.get(Number(message.tabId));
-      if (!tab.id || !/^https?:/.test(tab.url || "") || /openultron\\.onrender\\.com/.test(tab.url || "")) {
+      if (!tab.id || !/^https?:/.test(tab.url || "") || /openultron\.onrender\.com/.test(tab.url || "")) {
         throw new Error("Выбери обычную вкладку сайта, не вкладку Ultron.");
       }
       await chrome.storage.local.set({targetTabId:tab.id});
@@ -47,7 +47,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           await chrome.storage.local.remove("targetTabId");
         }
       }
-      if (!tab && active && !/openultron\\.onrender\\.com/.test(active.url || "")) tab = active;
+      if (!tab && active && !/openultron\.onrender\.com/.test(active.url || "")) tab = active;
       if (!tab && lastNonUltronTabId) {
         try { tab = await chrome.tabs.get(lastNonUltronTabId); } catch {}
       }
