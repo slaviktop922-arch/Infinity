@@ -837,23 +837,25 @@ export function SettingsPage() {
           </Section>
 
           {/* Speech */}
-          <Section title="Speech">
-            <SettingRow label="Chat mode" description="Text-only chat. Turn this off to use the microphone.">
+          <Section title="Голос и чат">
+            <SettingRow label="Обычный чат" description="Включено — только текст. Выключено — доступна запись голосом.">
               <button
+                type="button"
                 onClick={() => { updateSettings({ chatMode: !settings.chatMode }); showSaved(); }}
-                className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
+                className="relative w-12 h-7 rounded-full transition-colors cursor-pointer shrink-0"
                 style={{ background: settings.chatMode ? 'var(--color-accent)' : 'var(--color-bg-tertiary)' }}
-                aria-label="Toggle chat mode"
+                aria-label="Переключить обычный чат"
+                aria-pressed={!!settings.chatMode}
               >
-                <span className="absolute top-0.5 left-0.5 w-5 h-5 rounded-full transition-transform bg-white"
+                <span className="absolute top-1 left-1 w-5 h-5 rounded-full transition-transform bg-white"
                   style={{ transform: settings.chatMode ? 'translateX(20px)' : 'translateX(0)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
               </button>
             </SettingRow>
-            <SettingRow label="Recognition language" description="Choose the language you speak into the microphone">
+            <SettingRow label="Язык распознавания" description="Выбери язык, на котором говоришь в микрофон.">
               <select
                 value={settings.speechLanguage || 'ru'}
                 onChange={(e) => { updateSettings({ speechLanguage: e.target.value as 'ru' | 'uk' | 'en' | 'auto' }); showSaved(); }}
-                className="rounded-lg px-2 py-1.5 text-xs"
+                className="rounded-lg px-2 py-1.5 text-sm"
                 style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
               >
                 <option value="ru">Русский</option>
@@ -862,21 +864,13 @@ export function SettingsPage() {
                 <option value="auto">Автоопределение</option>
               </select>
             </SettingRow>
-            <SettingRow label="Speech-to-Text" description="Enable microphone input for voice dictation">
-              <button
-                onClick={() => { updateSettings({ speechEnabled: !settings.speechEnabled }); showSaved(); }}
-                className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
-                style={{
-                  background: settings.speechEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
-                }}
-              >
-                <span
-                  className="absolute top-0.5 left-0.5 w-5 h-5 rounded-full transition-transform bg-white"
-                  style={{
-                    transform: settings.speechEnabled ? 'translateX(20px)' : 'translateX(0)',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-                  }}
-                />
+            <SettingRow label="Распознавание речи" description="Разрешить ввод сообщений голосом.">
+              <button type="button" onClick={() => { updateSettings({ speechEnabled: !settings.speechEnabled }); showSaved(); }}
+                className="relative w-12 h-7 rounded-full transition-colors cursor-pointer shrink-0"
+                style={{ background: settings.speechEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary)' }}
+                aria-label="Включить распознавание речи" aria-pressed={!!settings.speechEnabled}>
+                <span className="absolute top-1 left-1 w-5 h-5 rounded-full transition-transform bg-white"
+                  style={{ transform: settings.speechEnabled ? 'translateX(20px)' : 'translateX(0)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
               </button>
             </SettingRow>
             <SettingRow label="Text-to-Speech" description="Show a read-aloud button on assistant replies">
