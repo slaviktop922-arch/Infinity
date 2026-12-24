@@ -28,11 +28,13 @@ def dispatch(action: dict[str, Any], timeout: float = 75.0) -> dict[str, Any]:
             return {
                 "ok": False,
                 "error": (
-                    "Chrome Pilot did not respond in time. Keep the Ultron web tab open "
-                    "and make sure the Chrome extension is enabled."
+                    "Chrome Pilot did not respond in time. Keep the Ultron web tab "
+                    "open and make sure the Chrome extension is enabled."
                 ),
             }
-        return slot.get("result", {"ok": False, "error": "Chrome Pilot returned no result."})
+        return slot.get(
+            "result", {"ok": False, "error": "Chrome Pilot returned no result."}
+        )
     finally:
         with _LOCK:
             _WAITING.pop(command_id, None)
