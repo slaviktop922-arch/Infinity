@@ -79,17 +79,36 @@ PROVIDERS = {  # name: (OpenAI-compatible base URL, key name, default model)
 
 
 def _endpoint(model: str) -> tuple[str, dict[str, str], str]:
-    """(chat URL, headers, model): OmniRoute, or the provider ULTRON_PROVIDER names."""
+    """(chat URL, headers, model): OmniRoute, or a configured direct provider.
+
+    Hosted web deployments do not run the desktop OmniRoute sidecar. When
+    OPENJARVIS_WEB_DEPLOYMENT is enabled and ULTRON_PROVIDER is not explicit,
+    select the first configured cloud provider instead of trying localhost.
+    Desktop installs keep their existing OmniRoute-first behaviour.
+    """
     name = os.environ.get("ULTRON_PROVIDER", "").strip().lower()
+    from ultron.server.cloud_router import _load_keys
+
+    keys = _load_keys()
+    if (
+        not name
+        and os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower()
+        in ("1", "true", "yes", "on")
+    ):
+        for candidate in ("gemini", "openrouter", "nvidia", "claude", "deepseek", "glm", "openai"):
+            key_name = PROVIDERS[candidate][1]
+            if os.environ.get(key_name) or keys.get(key_name):
+                name = candidate
+                break
+
     if name not in PROVIDERS:
         key = os.environ.get("OMNIROUTE_API_KEY", "").strip()
         headers = {"Authorization": f"Bearer {key}"} if key else {}
         return f"{OMNIROUTE}/v1/chat/completions", headers, model
-    from ultron.server.cloud_router import _load_keys
 
     base, key_name, default = PROVIDERS[name]
     base = os.environ.get("ULTRON_API_BASE", base).rstrip("/")
-    key = os.environ.get(key_name) or _load_keys().get(key_name, "")
+    key = os.environ.get(key_name) or keys.get(key_name, "")
     if model in (
         CLOUD_MODEL,
         "ultron-free",
