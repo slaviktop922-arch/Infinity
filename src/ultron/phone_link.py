@@ -68,6 +68,14 @@ def guard_middleware(app):  # noqa: ANN001, ANN201
     """
 
     async def guarded(scope, receive, send):  # noqa: ANN001
+        # Hosted browser UI: allow normal HTTP page/static requests through this
+        # device-pairing gate. The public API remains protected by
+        # AuthMiddleware (OPENJARVIS_API_KEY). WebSockets stay phone-paired.
+        import os
+        web_deployment = os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in {"1", "true", "yes"}
+        if web_deployment and scope["type"] == "http":
+            await app(scope, receive, send)
+            return
         if scope["type"] in ("http", "websocket"):
             raw = scope["headers"]
             headers = {k.decode("latin-1"): v.decode("latin-1") for k, v in raw}
