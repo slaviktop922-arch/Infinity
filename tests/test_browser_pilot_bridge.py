@@ -76,6 +76,7 @@ def test_browser_pilot_tools_are_registered(monkeypatch):
         "chrome_pilot_scroll",
     } <= names
 
+
 def test_hosted_web_deployment_allows_remote_ui_route(monkeypatch):
     from starlette.requests import Request
 
