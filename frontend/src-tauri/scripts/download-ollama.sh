@@ -124,6 +124,12 @@ case "$ARCHIVE_TYPE" in
         fi
         ;;
     zip)
+        # PowerShell Expand-Archive requires the source filename to end in .zip.
+        if [[ "$ARCHIVE_FILE" != *.zip ]]; then
+            ZIP_FILE="$OLLAMA_TMP_DIR/ollama-archive.zip"
+            mv "$ARCHIVE_FILE" "$ZIP_FILE"
+            ARCHIVE_FILE="$ZIP_FILE"
+        fi
         if command -v unzip >/dev/null 2>&1; then
             unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
         elif command -v powershell.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
