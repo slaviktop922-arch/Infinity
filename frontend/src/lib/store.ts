@@ -106,6 +106,8 @@ interface Settings {
   temperature: number;
   maxTokens: number;
   speechEnabled: boolean;
+  speechLanguage: 'ru' | 'uk' | 'en' | 'auto';
+  chatMode: boolean;
   voiceOutputEnabled: boolean;
   voiceAutoplay: boolean;
   // IANA time zone for dates in answers; '' = this device's zone.
@@ -123,6 +125,8 @@ function loadSettings(): Settings {
     temperature: 0.7,
     maxTokens: 4096,
     speechEnabled: false,
+    speechLanguage: 'ru',
+    chatMode: true,
     voiceOutputEnabled: false,
     voiceAutoplay: false,
     timeZone: '',
