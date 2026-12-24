@@ -307,15 +307,31 @@ export function UltronPage() {
   flyingRef.current = flying;
   const [pilotCard, setPilotCard] = useState<'old' | 'off' | 'ready' | null>(null);
   const tapPilot = () => (flyingRef.current ? setFlying(false) : void pilotState().then(setPilotCard));
-  const togglePilot = () =>
-    fetch(`${hub()}/v1/ultron/pilot?on=${!pilot}`, { method: 'POST', headers: authHeaders() })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d) return;
-        setPilot(d.on ? 'ready' : '');
-        void announce(d.say);
-      })
-      .catch(() => undefined);
+  const togglePilot = async () => {
+    try {
+      const response = await fetch(`${hub()}/v1/ultron/pilot?on=${!pilot}`, {
+        method: 'POST',
+        headers: authHeaders(),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.detail || data.message || `HTTP ${response.status}`);
+      }
+      setPilot(data.on ? data.status || 'ready' : '');
+      if (!data.on) {
+        // A hosted web server is not the user's Windows PC. Show the server's
+        // explanation in the chat instead of silently swallowing an unavailable state.
+        say({ role: 'system', text: data.say || 'Pilot mode is unavailable on this server.' });
+        return;
+      }
+      void announce(data.say || 'Pilot mode on. Tell me what to do on your PC.');
+    } catch (error) {
+      say({
+        role: 'system',
+        text: `Pilot mode could not be changed: ${error instanceof Error ? error.message : String(error)}`,
+      });
+    }
+  };
   // Phone: which camera(s) are on, and which bottom sheet is open.
   const [cam, setCam] = useState<Cam>('back');
   const camRef = useRef(cam);
@@ -1112,6 +1128,7 @@ export function UltronPage() {
           const reader = r.body.getReader();
           const dec = new TextDecoder();
           let partial = '';
+          let streamError = false;
           const onEvent = (ev: OrbEvent) => {
             if (runId !== runIdRef.current) return;
             const o = orbRef.current;
@@ -1122,16 +1139,26 @@ export function UltronPage() {
               if (ev.phase === 'start' && visionRef.current && /^(browser_|desktop_|open_app|open_website)/.test(ev.name))
                 visionMini.current?.();
             }
-            else if (ev.type === 'error') orbBeat('errorAt');
+            else if (ev.type === 'error') {
+              streamError = true;
+              orbBeat('errorAt');
+            }
+          };
+          const consume = (input: string) => {
+            const { text: chunk, events, rest } = splitStatusFrames(partial + input);
+            partial = rest;
+            events.forEach(onEvent);
+            if (chunk && !streamError) feed(chunk);
           };
           for (;;) {
             const { done, value } = await reader.read();
             if (done) break;
-            const { text: chunk, events, rest } = splitStatusFrames(partial + dec.decode(value, { stream: true }));
-            partial = rest;
-            events.forEach(onEvent);
-            if (chunk) feed(chunk);
+            consume(dec.decode(value, { stream: true }));
           }
+          consume(dec.decode());
+          // The brain reports provider failures inside HTTP 200 event streams.
+          // Let the configured chat fallback answer instead of speaking an error as a reply.
+          if (streamError && !full) throw new Error('Voice brain failed before replying');
         } catch {
           if (runId !== runIdRef.current) return;
         } finally {
@@ -1865,7 +1892,7 @@ export function UltronPage() {
                 className={`jv-vis-pill ${pilot ? 'jv-on' : ''}`}
                 onClick={togglePilot}
                 aria-pressed={!!pilot}
-                title="Pilot mode: tell Ultron what to do and it drives your mouse and keyboard. Esc twice stops it."
+                title="Pilot controls the Windows PC running the Ultron desktop app. The hosted website cannot control your device; open the Windows app to use Pilot."
               >
                 <Crosshair size={16} aria-hidden /> {pilot ? `Pilot · ${pilot.slice(0, 28)}` : 'Pilot mode'}
               </button>
