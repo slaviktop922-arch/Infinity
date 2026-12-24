@@ -1049,6 +1049,19 @@ export function UltronPage() {
         abortRef.current = null;
         return go('idle');
       }
+      // In Android Pilot mode, route the user's request to Pilot BEFORE the
+      // instant-command parser. Otherwise commands such as "open Settings" are
+      // consumed by the normal Ultron shortcuts and Pilot never gets the request.
+      if (onPhone() && flyingRef.current) {
+        const said = await fly(text, loadLink(), abort.signal);
+        if (runId !== runIdRef.current) return;
+        say({ role: 'ultron', text: said });
+        go('speaking');
+        await playBrowser(said, runId);
+        if (runId !== runIdRef.current) return;
+        abortRef.current = null;
+        return resume();
+      }
       const command = onPhone() ? parseCommand(text, isSynced()) : null;
       const did = (onPhone() && !isSynced() && memoryCommand(text)) || (command && (await runCommand(command)));
       if (runId !== runIdRef.current) return;
@@ -1056,16 +1069,6 @@ export function UltronPage() {
         say({ role: 'ultron', text: did });
         go('speaking');
         await playBrowser(did, runId);
-        if (runId !== runIdRef.current) return;
-        abortRef.current = null;
-        return resume();
-      }
-      if (onPhone() && flyingRef.current) {
-        const said = await fly(text, loadLink(), abort.signal);
-        if (runId !== runIdRef.current) return;
-        say({ role: 'ultron', text: said });
-        go('speaking');
-        await playBrowser(said, runId);
         if (runId !== runIdRef.current) return;
         abortRef.current = null;
         return resume();
