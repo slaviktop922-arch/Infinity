@@ -3,7 +3,7 @@ import { transcribeAudio, fetchSpeechHealth } from '../lib/api';
 
 export type SpeechState = 'idle' | 'recording' | 'transcribing';
 
-export function useSpeech(language: string = 'ru') {
+export function useSpeech(language: 'ru' | 'uk' | 'en' | 'auto' = 'ru') {
   const [state, setState] = useState<SpeechState>('idle');
   const [error, setError] = useState<string | null>(null);
   const [available, setAvailable] = useState(false);
@@ -72,7 +72,7 @@ export function useSpeech(language: string = 'ru') {
         const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
 
         try {
-          if (!blob.size) throw new Error('Запись пустая. Удерживай запись чуть дольше.');
+          if (!blob.size) throw new Error('Запись пустая. Скажи фразу ещё раз.');
           const result = await transcribeAudio(blob, 'recording.webm', language);
           setState('idle');
           resolve(result.text);
