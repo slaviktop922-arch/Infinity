@@ -126,7 +126,7 @@ function loadSettings(): Settings {
     maxTokens: 4096,
     speechEnabled: false,
     speechLanguage: 'ru',
-    chatMode: true,
+    chatMode: false,
     voiceOutputEnabled: false,
     voiceAutoplay: false,
     timeZone: '',
