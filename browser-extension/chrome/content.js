@@ -110,15 +110,19 @@
     showCursor();
     try {
       if (kind === "click") {
+        target.scrollIntoView({block:"center",inline:"center"});
         const r=target.getBoundingClientRect(); moveCursor(r.left+r.width/2,r.top+r.height/2);
-        target.scrollIntoView({block:"center",inline:"center"}); target.click();
+        target.click();
       } else if (kind === "type") {
         target.scrollIntoView({block:"center"}); const r=target.getBoundingClientRect(); moveCursor(r.left+r.width/2,r.top+r.height/2);
         target.focus();
         const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(target),"value")?.set;
         if (setter) setter.call(target,String(action.text || "")); else target.textContent=String(action.text || "");
         target.dispatchEvent(new Event("input",{bubbles:true})); target.dispatchEvent(new Event("change",{bubbles:true}));
-        if (action.pressEnter) target.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",code:"Enter",bubbles:true}));
+        if (action.pressEnter) {
+          if (target.form && typeof target.form.requestSubmit === "function") target.form.requestSubmit();
+          else target.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",code:"Enter",bubbles:true}));
+        }
       } else if (kind === "navigate") {
         setTimeout(() => window.location.assign(String(action.url)), 180);
       } else {
