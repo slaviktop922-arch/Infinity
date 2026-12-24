@@ -17,6 +17,8 @@ services:
       # Protect the public API. Render generates this secret automatically.
       - key: OPENJARVIS_API_KEY
         generateValue: true
+      - key: OPENJARVIS_WEB_DEPLOYMENT
+        value: "true"
       # Add your Google AI Studio API key in Render during Blueprint setup.
       - key: GEMINI_API_KEY
         sync: false
