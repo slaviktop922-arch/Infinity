@@ -5,6 +5,11 @@ on:
   push:
     tags:
       - "v*"
+  pull_request:
+    paths:
+      - "android/**"
+      - "frontend/**"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
