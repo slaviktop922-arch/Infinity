@@ -13,11 +13,18 @@ def test_hosted_web_uses_configured_gemini_key_when_provider_is_not_explicit(
     monkeypatch.delenv("OMNIROUTE_API_KEY", raising=False)
     monkeypatch.delenv("ULTRON_API_BASE", raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
-    monkeypatch.setattr(cloud_router, "_load_keys", lambda: {"GEMINI_API_KEY": "test-gemini-key"})
+    monkeypatch.setattr(
+        cloud_router,
+        "_load_keys",
+        lambda: {"GEMINI_API_KEY": "test-gemini-key"},
+    )
 
     url, headers, model = ultron_brain._endpoint("ultron-free")
 
-    assert url == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    assert (
+        url
+        == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    )
     assert headers == {"Authorization": "Bearer test-gemini-key"}
     assert model == ultron_brain.PROVIDERS["gemini"][2]
 
