@@ -33,9 +33,7 @@ def test_expired_command_cannot_be_completed():
     result = browser_pilot_bridge.dispatch({"kind": "read"}, timeout=0.01)
     assert result["ok"] is False
     assert "did not respond" in result["error"]
-    command = browser_pilot_bridge.take_next()
-    assert command is not None
-    assert not browser_pilot_bridge.complete(command["id"], {"ok": True})
+    assert browser_pilot_bridge.take_next() is None
 
 
 def test_navigation_rejects_non_http_urls(monkeypatch):
