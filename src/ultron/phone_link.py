@@ -73,7 +73,7 @@ def guard_middleware(app):  # noqa: ANN001, ANN201
         # AuthMiddleware (OPENJARVIS_API_KEY). WebSockets stay phone-paired.
         import os
         web_deployment = os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in {"1", "true", "yes"}
-        if web_deployment and scope["type"] == "http":
+        if web_deployment and scope["type"] in ("http", "websocket"):
             await app(scope, receive, send)
             return
         if scope["type"] in ("http", "websocket"):
