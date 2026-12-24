@@ -24,6 +24,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       if (!tab?.id) throw new Error("No active Chrome tab found");
       if (!/^https?:/.test(tab.url || "")) throw new Error("This Chrome page cannot be controlled");
+      if (tab.id !== active?.id) await chrome.tabs.update(tab.id, {active:true});
       const result = await chrome.tabs.sendMessage(tab.id, {
         type: "ULTRON_PILOT_EXECUTE",
         action: message.action,
