@@ -3,82 +3,67 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 ANDROID="$ROOT/android/src-tauri/gen/android"
-
 MANIFEST="$ANDROID/app/src/main/AndroidManifest.xml"
-PLUGIN="$ANDROID/app/src/main/java/com/ultron/phone/PilotPlugin.kt"
 
 if [[ ! -f "$MANIFEST" ]]; then
-    echo "ERROR: AndroidManifest.xml not found: $MANIFEST"
+    echo "ERROR: AndroidManifest.xml not found"
     exit 1
 fi
 
 python3 - "$MANIFEST" <<'PY'
-import sys
-import xml.etree.ElementTree as ET
-
-path = sys.argv[1]
-tree = ET.parse(path)
-root = tree.getroot()
-
-android = "{http://schemas.android.com/apk/res/android}"
-
-# Remove the Accessibility service declaration.
-for service in list(root.findall("application/service")):
-    if service.get(android + "name", "").endswith(".PilotService"):
-        root.find("application").remove(service)
-
-# Remove the launcher-app query used only by Pilot.
-queries = root.find("queries")
-if queries is not None:
-    for intent in list(queries.findall("intent")):
-        actions = [
-            a.get(android + "name", "")
-            for a in intent.findall("action")
-        ]
-        categories = [
-            c.get(android + "name", "")
-            for c in intent.findall("category")
-        ]
-        if (
-            "android.intent.action.MAIN" in actions
-            and "android.intent.category.LAUNCHER" in categories
-        ):
-            queries.remove(intent)
-
-ET.indent(tree, space="    ")
-tree.write(path, encoding="utf-8", xml_declaration=True)
-print("Pilot Accessibility service removed from AndroidManifest.xml")
-PY
-
-# Make Pilot unavailable through its native plugin.
-if [[ -f "$PLUGIN" ]]; then
-    python3 - "$PLUGIN" <<'PY'
+import re
 import sys
 
 path = sys.argv[1]
-with open(path, encoding="utf-8") as f:
-    source = f.read()
 
-source = source.replace(
-    'put("state", if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) "old" else if (PilotService.on == null) "off" else "ready")',
-    'put("state", "off")'
+with open(path, "r", encoding="utf-8") as f:
+    xml = f.read()
+
+# Remove only the Pilot Accessibility service.
+pattern = (
+    r'\s*<!-- Pilot: off until you switch it on.*?-->\s*'
+    r'<service\b(?=[^>]*android:name="\.(?:PilotService)")'
+    r'[^>]*>.*?</service>'
 )
 
-source = source.replace(
-    'activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))\n        invoke.resolve()',
-    'invoke.reject("Pilot is disabled in this Lite build")'
+xml_new, count = re.subn(
+    pattern,
+    "",
+    xml,
+    count=1,
+    flags=re.DOTALL
 )
 
-source = source.replace(
-    'val service = PilotService.on ?: return invoke.reject("off")',
-    'return invoke.reject("Pilot is disabled in this Lite build")'
+if count != 1:
+    raise SystemExit(
+        "ERROR: PilotService declaration not found. "
+        "Manifest was not changed."
+    )
+
+# Remove the launcher-app query used by Pilot.
+xml_new = re.sub(
+    r'\s*<!-- Pilot: find and open the app you name\. -->\s*'
+    r'<intent>\s*'
+    r'<action android:name="android.intent.action.MAIN"\s*/>\s*'
+    r'<category android:name="android.intent.category.LAUNCHER"\s*/>\s*'
+    r'</intent>',
+    '',
+    xml_new,
+    count=1
 )
 
+# Keep the original XML namespace declaration and formatting.
 with open(path, "w", encoding="utf-8") as f:
-    f.write(source)
+    f.write(xml_new)
 
-print("Pilot native commands disabled")
+print("Pilot Accessibility service removed.")
+print("Android XML namespace preserved.")
 PY
+
+# Verify that PilotService is no longer declared.
+if grep -q 'android:name=".PilotService"' "$MANIFEST"; then
+    echo "ERROR: PilotService is still present!"
+    exit 1
 fi
 
-echo "Ultron Lite preparation completed."
+echo "Ultron Lite preparation completed successfully."
