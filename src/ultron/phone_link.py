@@ -18,10 +18,11 @@ from ultron.core.paths import get_config_dir
 KEY = get_config_dir() / "phone.key"
 HEADER = "x-ultron-phone"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
-WEB_DEPLOYMENT = (
-    os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower()
-    in {"1", "true", "yes"}
-)
+WEB_DEPLOYMENT = os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+}
 
 
 def paired() -> bool:
