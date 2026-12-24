@@ -1312,7 +1312,18 @@ def _forget_voice() -> str:
 
 def _pilot(on: bool) -> str:
     if on and not desktop_control_enabled():
-        return "Pilot mode needs desktop control, which is off or not on Windows here."
+        if os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in (
+            "1",
+            "true",
+            "yes",
+            "on",
+        ):
+            return (
+                "Pilot mode cannot control your device from the hosted website: "
+                "this server runs remotely. Open the Ultron Windows desktop app "
+                "on the PC you want to control, then enable Pilot there."
+            )
+        return "Pilot mode requires the Ultron Windows desktop app with desktop control enabled."
     from ultron.server import pilot_mode
 
     return pilot_mode.set_on(on)
