@@ -54,6 +54,14 @@ def test_phone_needs_key_everywhere(client):
     assert client.get("/v1/models", headers=good).status_code == 403
 
 
+def test_hosted_web_deployment_allows_browser_requests(client, monkeypatch):
+    # A cloud-hosted browser is not a Tailscale-paired phone. The separate
+    # AuthMiddleware still protects API routes with OPENJARVIS_API_KEY.
+    monkeypatch.setattr(phone_link, "WEB_DEPLOYMENT", True)
+    assert client.get("/v1/models", headers=PHONE).status_code == 200
+    assert client.get("/v1/ultron/history", headers=PHONE).status_code == 200
+
+
 def test_history_dedups_by_id(client):
     e = [
         {"id": "a1", "role": "user", "text": "hi", "from": "phone", "ts": 1},
