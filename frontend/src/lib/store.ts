@@ -106,7 +106,7 @@ interface Settings {
   temperature: number;
   maxTokens: number;
   speechEnabled: boolean;
-  speechLanguage: 'ru' | 'uk' | 'en' | 'auto';
+  speechLanguage: string;
   chatMode: boolean;
   voiceOutputEnabled: boolean;
   voiceAutoplay: boolean;
@@ -125,7 +125,7 @@ function loadSettings(): Settings {
     temperature: 0.7,
     maxTokens: 4096,
     speechEnabled: false,
-    speechLanguage: 'ru',
+    speechLanguage: 'ru-RU',
     chatMode: false,
     voiceOutputEnabled: false,
     voiceAutoplay: false,

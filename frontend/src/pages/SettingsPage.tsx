@@ -38,6 +38,7 @@ import {
   type MemoryStats,
 } from '../lib/api';
 import { isAutoUpdateDisabled, setAutoUpdateDisabled } from '../components/Desktop/UpdateChecker';
+import { SPEECH_LANGUAGES } from '../lib/speech-languages';
 
 const CLOUD_KEY_STATUS_CHANGED = 'openjarvis-cloud-key-status-changed';
 
@@ -838,7 +839,7 @@ export function SettingsPage() {
 
           {/* Speech */}
           <Section title="Голос и чат">
-            <SettingRow label="Обычный чат" description="Включено — только текст. Выключено — доступна запись голосом.">
+            <SettingRow label="Режим работы" description={settings.chatMode ? "Чат: текстовый режим. Выключи переключатель, чтобы разрешить голосовой ввод." : "Голосовой ввод доступен, если распознавание речи включено и движок настроен."}>
               <button
                 type="button"
                 onClick={() => { updateSettings({ chatMode: !settings.chatMode }); showSaved(); }}
@@ -851,17 +852,14 @@ export function SettingsPage() {
                   style={{ transform: settings.chatMode ? 'translateX(20px)' : 'translateX(0)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
               </button>
             </SettingRow>
-            <SettingRow label="Язык распознавания" description="Выбери язык, на котором говоришь в микрофон.">
+            <SettingRow label="Язык распознавания" description="Один и тот же выбранный язык используется в чате и голосовом режиме Ultron. Доступность зависит от движка.">
               <select
-                value={settings.speechLanguage || 'ru'}
-                onChange={(e) => { updateSettings({ speechLanguage: e.target.value as 'ru' | 'uk' | 'en' | 'auto' }); showSaved(); }}
+                value={settings.speechLanguage || 'ru-RU'}
+                onChange={(e) => { updateSettings({ speechLanguage: e.target.value }); showSaved(); }}
                 className="rounded-lg px-2 py-1.5 text-sm"
                 style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
               >
-                <option value="ru">Русский</option>
-                <option value="uk">Українська</option>
-                <option value="en">English</option>
-                <option value="auto">Автоопределение</option>
+                {SPEECH_LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name} · {code}</option>)}
               </select>
             </SettingRow>
             <SettingRow label="Распознавание речи" description="Разрешить ввод сообщений голосом.">
