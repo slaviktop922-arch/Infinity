@@ -95,7 +95,16 @@ def _endpoint(model: str) -> tuple[str, dict[str, str], str]:
         and os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower()
         in ("1", "true", "yes", "on")
     ):
-        for candidate in ("gemini", "openrouter", "nvidia", "claude", "deepseek", "glm", "openai"):
+        candidates = (
+            "gemini",
+            "openrouter",
+            "nvidia",
+            "claude",
+            "deepseek",
+            "glm",
+            "openai",
+        )
+        for candidate in candidates:
             key_name = PROVIDERS[candidate][1]
             if os.environ.get(key_name) or keys.get(key_name):
                 name = candidate
