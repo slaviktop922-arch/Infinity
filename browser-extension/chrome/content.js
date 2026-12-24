@@ -120,7 +120,7 @@
         target.dispatchEvent(new Event("input",{bubbles:true})); target.dispatchEvent(new Event("change",{bubbles:true}));
         if (action.pressEnter) target.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",code:"Enter",bubbles:true}));
       } else if (kind === "navigate") {
-        window.location.assign(String(action.url));
+        setTimeout(() => window.location.assign(String(action.url)), 180);
       } else {
         window.scrollBy({top:action.direction==="up"?-Math.max(250,innerHeight*.7):Math.max(250,innerHeight*.7),behavior:"smooth"});
       }
@@ -151,7 +151,7 @@
     }
     chrome.runtime.sendMessage({type:"ULTRON_PILOT_DISPATCH",action:event.data.action,requestId:event.data.requestId},response=>{
       const value = response || {ok:false,error:"Нет ответа расширения"};
-      window.postMessage({type:"ULTRON_PILOT_RESULT",requestId:event.data.requestId,ok:!!value.ok,result:value.result || value,error:value.error || value.result?.error || ""},event.origin);
+      window.postMessage({type:"ULTRON_PILOT_RESULT",requestId:event.data.requestId,ok:!!value.ok,result:value.result || {},error:value.error || value.result?.error || ""},event.origin);
     });
   });
 })();
