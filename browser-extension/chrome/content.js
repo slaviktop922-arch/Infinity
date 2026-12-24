@@ -93,9 +93,23 @@
     } else if (kind === "scroll") {
       detail = "Прокрутить страницу " + (action.direction === "up" ? "вверх" : "вниз") + "?";
     } else if (kind === "navigate") {
-      const url = String(action.url || "");
-      if (!/^https?:\\/\\//i.test(url)) throw new Error("Разрешены только HTTP и HTTPS адреса.");
-      detail = "Открыть сайт " + url + " в текущей вкладке Chrome?";
+      const url = String(action.url || "").trim();
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(url);
+      } catch {
+        throw new Error("Укажи корректный полный адрес сайта.");
+      }
+      if (
+        !["http:", "https:"].includes(parsedUrl.protocol) ||
+        !parsedUrl.hostname ||
+        parsedUrl.username ||
+        parsedUrl.password
+      ) {
+        throw new Error("Разрешены только HTTP/HTTPS адреса без встроенных логина и пароля.");
+      }
+      action.url = parsedUrl.href;
+      detail = "Открыть сайт " + parsedUrl.href + " в текущей вкладке Chrome?";
     } else if (kind === "read") {
       showCursor();
       const page = {title:document.title,url:location.href,text:(document.body?.innerText || "").slice(0,4000)};
