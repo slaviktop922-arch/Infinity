@@ -360,6 +360,7 @@ export function UltronPage() {
     if (!pilot || onPhone() || isTauri()) return;
     let stopped = false;
     let busy = false;
+    let lastError = '';
     const poll = async () => {
       if (stopped || busy) return;
       busy = true;
@@ -367,7 +368,10 @@ export function UltronPage() {
         const next = await fetch(hub() + '/v1/ultron/browser/next', { headers: authHeaders() });
         if (!next.ok) throw new Error(`Browser Pilot bridge HTTP ${next.status}`);
         const command = (await next.json()).command;
-        if (!command?.id || !command?.action) return;
+        if (!command?.id || !command?.action) {
+          lastError = '';
+          return;
+        }
         const reply = await new Promise<{ ok: boolean; result?: Record<string, unknown>; error?: string }>((resolve) => {
           const timer = window.setTimeout(() => {
             window.removeEventListener('message', onResult);
@@ -382,13 +386,20 @@ export function UltronPage() {
           window.addEventListener('message', onResult);
           window.postMessage({ type: 'ULTRON_PILOT_COMMAND', requestId: command.id, action: command.action }, location.origin);
         });
-        await fetch(hub() + '/v1/ultron/browser/result', {
+        const posted = await fetch(hub() + '/v1/ultron/browser/result', {
           method: 'POST',
           headers: authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ id: command.id, result: reply }),
         });
+        if (!posted.ok) throw new Error(`Browser Pilot result HTTP ${posted.status}`);
+        lastError = '';
       } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
         console.warn('[ultron] Chrome Pilot bridge:', error);
+        if (!stopped && message !== lastError) {
+          lastError = message;
+          say({ role: 'system', text: `Browser Pilot connection problem: ${message}` });
+        }
       } finally {
         busy = false;
       }
@@ -396,7 +407,7 @@ export function UltronPage() {
     const timer = window.setInterval(() => void poll(), 500);
     void poll();
     return () => { stopped = true; window.clearInterval(timer); };
-  }, [pilot]);
+  }, [pilot, say]);
   // Phone: which camera(s) are on, and which bottom sheet is open.
   const [cam, setCam] = useState<Cam>('back');
   const camRef = useRef(cam);
