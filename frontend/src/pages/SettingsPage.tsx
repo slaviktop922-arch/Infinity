@@ -838,6 +838,30 @@ export function SettingsPage() {
 
           {/* Speech */}
           <Section title="Speech">
+            <SettingRow label="Chat mode" description="Text-only chat. Turn this off to use the microphone.">
+              <button
+                onClick={() => { updateSettings({ chatMode: !settings.chatMode }); showSaved(); }}
+                className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
+                style={{ background: settings.chatMode ? 'var(--color-accent)' : 'var(--color-bg-tertiary)' }}
+                aria-label="Toggle chat mode"
+              >
+                <span className="absolute top-0.5 left-0.5 w-5 h-5 rounded-full transition-transform bg-white"
+                  style={{ transform: settings.chatMode ? 'translateX(20px)' : 'translateX(0)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
+              </button>
+            </SettingRow>
+            <SettingRow label="Recognition language" description="Choose the language you speak into the microphone">
+              <select
+                value={settings.speechLanguage || 'ru'}
+                onChange={(e) => { updateSettings({ speechLanguage: e.target.value as 'ru' | 'uk' | 'en' | 'auto' }); showSaved(); }}
+                className="rounded-lg px-2 py-1.5 text-xs"
+                style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
+              >
+                <option value="ru">Русский</option>
+                <option value="uk">Українська</option>
+                <option value="en">English</option>
+                <option value="auto">Автоопределение</option>
+              </select>
+            </SettingRow>
             <SettingRow label="Speech-to-Text" description="Enable microphone input for voice dictation">
               <button
                 onClick={() => { updateSettings({ speechEnabled: !settings.speechEnabled }); showSaved(); }}
