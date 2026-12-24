@@ -6,12 +6,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
       if (!tab?.id) throw new Error("No active Chrome tab found");
       if (!/^https?:/.test(tab.url || "")) throw new Error("This Chrome page cannot be controlled");
-      await chrome.tabs.sendMessage(tab.id, {
+      const result = await chrome.tabs.sendMessage(tab.id, {
         type: "ULTRON_PILOT_EXECUTE",
         action: message.action,
         requestId: message.requestId
       });
-      sendResponse({ ok: true, tabId: tab.id, title: tab.title || tab.url });
+      sendResponse({ ...(result || { ok: false, error: "The target page did not return a result." }), tabId: tab.id, title: tab.title || tab.url });
     })().catch(error => sendResponse({ ok: false, error: error.message }));
     return true;
   }
