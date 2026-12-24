@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import { useNavigate } from 'react-router';
+import { SPEECH_LANGUAGES } from '../lib/speech-languages';
 import { ChevronDown, Crosshair, Eye, History, LayoutGrid, Mic, MicOff, Send, Settings2, Square, X } from 'lucide-react';
 import { authHeaders, synthesizeSpeech, transcribeAudio } from '../lib/api';
 import { cameraCommand, checkLink, fetchHistory, hub, isSynced, listenOnce, loadLink, logTurn, onPhone, saveLink, shownLook, speakNative, stopNative, type Cam, type PhoneLink } from '../lib/phone';
@@ -67,7 +68,7 @@ const KOKORO_VOICES = [
 type Settings = {
   accent: Accent;
   ears: 'browser' | 'whisper'; // browser = Edge/Chrome cloud recognition, live + fast
-  lang: 'en-IN' | 'en-GB' | 'en-US' | 'hi-IN' | 'pt-BR';
+  lang: string;
   engine: 'ultron' | 'browser' | 'kokoro';
   browserVoice: string; // '' = best British voice available
   kokoroVoice: string;
@@ -87,7 +88,7 @@ type Settings = {
 const DEFAULTS: Settings = {
   accent: 'ultron',
   ears: 'browser',
-  lang: 'en-IN',
+  lang: 'ru-RU',
   engine: 'ultron',
   browserVoice: '',
   kokoroVoice: 'bm_george',
@@ -2217,7 +2218,6 @@ export function UltronPage() {
               </select>
             </label>
 
-            {!onPhone() && (<>
             <label>
               Speech recognition
               <select value={settings.ears} onChange={(e) => update({ ears: e.target.value as Settings['ears'] })}>
@@ -2225,16 +2225,11 @@ export function UltronPage() {
                 <option value="whisper">Private (local Whisper, ~2–4 s slower)</option>
               </select>
             </label>
-            </>)}
 
             <label>
               Language you speak
               <select value={settings.lang} onChange={(e) => update({ lang: e.target.value as Settings['lang'] })}>
-                <option value="en-IN">English (India)</option>
-                <option value="en-GB">English (UK)</option>
-                <option value="en-US">English (US)</option>
-                <option value="hi-IN">Hindi (Ultron replies in Hindi)</option>
-                <option value="pt-BR">Português (Brasil)</option>
+                {SPEECH_LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name} · {code}</option>)}
               </select>
             </label>
 
