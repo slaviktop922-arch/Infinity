@@ -2170,7 +2170,12 @@ _ALLOWED_ORIGINS = {
     if o.strip()
 } | {
     "http://tauri.localhost"
-}  # the Android app's webview (any other app is a local program anyway)
+} | (
+    {"https://openultron.onrender.com"}
+    if os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower()
+    in ("1", "true", "yes", "on")
+    else set()
+)  # the Android app's webview and the hosted Ultron UI
 
 
 def _check(request: Request, json_body: bool = False) -> None:
@@ -2187,8 +2192,13 @@ def _check(request: Request, json_body: bool = False) -> None:
     from ultron import owner_lock, phone_link
 
     # Off this PC: only the paired phone (Tailscale), carrying its key.
-    if not phone_link.is_local(request.headers) and not phone_link.verify(
-        request.headers.get(phone_link.HEADER)
+    # Hosted deployments are reached from a remote browser, not from localhost
+    # or the paired phone. Public binding is separately required to have an API
+    # key (check_bind_safety), and AuthMiddleware validates that key on /v1.
+    if (
+        not phone_link.WEB_DEPLOYMENT
+        and not phone_link.is_local(request.headers)
+        and not phone_link.verify(request.headers.get(phone_link.HEADER))
     ):
         raise HTTPException(status_code=403, detail="Host not allowed")
 
