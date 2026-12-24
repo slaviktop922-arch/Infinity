@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { SPEECH_LANGUAGES } from '../lib/speech-languages';
 import { useAppStore } from '../lib/store';
 import { ChevronDown, Crosshair, Eye, History, LayoutGrid, Mic, MicOff, Send, Settings2, Square, X } from 'lucide-react';
-import { authHeaders, synthesizeSpeech, transcribeAudio } from '../lib/api';
+import { authHeaders, isTauri, synthesizeSpeech, transcribeAudio } from '../lib/api';
 import { cameraCommand, checkLink, fetchHistory, hub, isSynced, listenOnce, loadLink, logTurn, onPhone, saveLink, shownLook, speakNative, stopNative, type Cam, type PhoneLink } from '../lib/phone';
 import { drawSphere, fire, makeMesh } from '../lib/neuralSphere';
 import { isBargeIn, isPastEcho } from '../lib/echo';
@@ -308,6 +308,20 @@ export function UltronPage() {
   const [pilotCard, setPilotCard] = useState<'old' | 'off' | 'ready' | null>(null);
   const tapPilot = () => (flyingRef.current ? setFlying(false) : void pilotState().then(setPilotCard));
   const togglePilot = async () => {
+    // Keep the native Windows Pilot path unchanged; Chrome extension Pilot is for the web UI.
+    if (isTauri()) {
+      try {
+        const response = await fetch(`${hub()}/v1/ultron/pilot?on=${!pilot}`, { method: 'POST', headers: authHeaders() });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || data.message || `HTTP ${response.status}`);
+        setPilot(data.on ? data.status || 'ready' : '');
+        if (!data.on) say({ role: 'system', text: data.say || 'Pilot mode is unavailable.' });
+        else void announce(data.say || 'Pilot mode on.');
+      } catch (error) {
+        say({ role: 'system', text: `Pilot mode could not be changed: ${error instanceof Error ? error.message : String(error)}` });
+      }
+      return;
+    }
     if (pilot) {
       setPilot('');
       void announce('Chrome Browser Pilot off.');
@@ -1312,7 +1326,7 @@ export function UltronPage() {
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (!onPhone() && (d?.look === 'humanoid' || d?.look === 'orb')) setLookState(d.look);
-          setPilot(d?.pilot_on ? d.pilot_status || 'ready' : '');
+          if (isTauri()) setPilot(d?.pilot_on ? d.pilot_status || 'ready' : '');
           // "learn my voice" said to the desktop app: open the voice setup here
           const at = d?.voice_setup_at ?? 0;
           if (voiceSetupSeen.current >= 0 && at > voiceSetupSeen.current) setTour(VOICE);
