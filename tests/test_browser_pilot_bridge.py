@@ -10,9 +10,7 @@ def test_bridge_dispatch_round_trip():
     outcome = {}
 
     def caller():
-        outcome["result"] = browser_pilot_bridge.dispatch(
-            {"kind": "read"}, timeout=2
-        )
+        outcome["result"] = browser_pilot_bridge.dispatch({"kind": "read"}, timeout=2)
 
     thread = threading.Thread(target=caller)
     thread.start()

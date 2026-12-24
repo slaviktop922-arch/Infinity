@@ -90,10 +90,11 @@ def _endpoint(model: str) -> tuple[str, dict[str, str], str]:
     from ultron.server.cloud_router import _load_keys
 
     keys = _load_keys()
-    if (
-        not name
-        and os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower()
-        in ("1", "true", "yes", "on")
+    if not name and os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
     ):
         candidates = (
             "gemini",
@@ -567,7 +568,12 @@ def _guard_prompt() -> str:
     return (
         _GUARD_INTRO
         + (_GUARD_DESKTOP if desktop_control_enabled() else "")
-        + (_GUARD_WEB_CHROME if os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in ("1", "true", "yes", "on") else "")
+        + (
+            _GUARD_WEB_CHROME
+            if os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower()
+            in ("1", "true", "yes", "on")
+            else ""
+        )
         + _GUARD_CORE_TOOLS
         + (_GUARD_BUGBOUNTY if _bugbounty_enabled() else "")
         + _GUARD_OUTRO
@@ -593,7 +599,12 @@ def _modules() -> tuple[Any, ...]:
         sentinel_mode,
         self_dev,
     ]
-    if os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in ("1", "true", "yes", "on"):
+    if os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    ):
         from ultron.server import browser_pilot
 
         modules.insert(2, browser_pilot)
@@ -2171,17 +2182,19 @@ _HUD_ORIGINS = ",".join(
     for h in ("127.0.0.1", "localhost")
     for p in ([int(_HUD_PORT)] if _HUD_PORT.isdigit() else range(5173, 5183))
 )
-_ALLOWED_ORIGINS = {
-    o.strip()
-    for o in os.environ.get("ULTRON_ALLOWED_ORIGINS", _HUD_ORIGINS).split(",")
-    if o.strip()
-} | {
-    "http://tauri.localhost"
-} | (
-    {"https://openultron.onrender.com"}
-    if os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower()
-    in ("1", "true", "yes", "on")
-    else set()
+_ALLOWED_ORIGINS = (
+    {
+        o.strip()
+        for o in os.environ.get("ULTRON_ALLOWED_ORIGINS", _HUD_ORIGINS).split(",")
+        if o.strip()
+    }
+    | {"http://tauri.localhost"}
+    | (
+        {"https://openultron.onrender.com"}
+        if os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower()
+        in ("1", "true", "yes", "on")
+        else set()
+    )
 )  # the Android app's webview and the hosted Ultron UI
 
 
@@ -2320,11 +2333,15 @@ def ultron_browser_result(request: Request, body: dict[str, Any]) -> dict[str, b
     command_id = str(body.get("id", ""))[:64]
     result = body.get("result")
     if not command_id or not isinstance(result, dict):
-        raise HTTPException(status_code=400, detail="A command id and result object are required.")
+        raise HTTPException(
+            status_code=400, detail="A command id and result object are required."
+        )
     from ultron.server import browser_pilot_bridge
 
     if not browser_pilot_bridge.complete(command_id, result):
-        raise HTTPException(status_code=404, detail="Browser command expired or was already completed.")
+        raise HTTPException(
+            status_code=404, detail="Browser command expired or was already completed."
+        )
     return {"ok": True}
 
 

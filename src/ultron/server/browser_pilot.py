@@ -1,4 +1,5 @@
 """Tools for controlling the user's active Chrome tab via Browser Pilot."""
+
 from __future__ import annotations
 
 from typing import Any

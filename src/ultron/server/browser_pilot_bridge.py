@@ -3,6 +3,7 @@
 The browser extension never connects to the model provider. The authenticated web
 HUD polls this broker and relays one command to the locally installed extension.
 """
+
 from __future__ import annotations
 
 import queue
