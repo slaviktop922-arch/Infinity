@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import { useNavigate } from 'react-router';
 import { SPEECH_LANGUAGES } from '../lib/speech-languages';
+import { useAppStore } from '../lib/store';
 import { ChevronDown, Crosshair, Eye, History, LayoutGrid, Mic, MicOff, Send, Settings2, Square, X } from 'lucide-react';
 import { authHeaders, synthesizeSpeech, transcribeAudio } from '../lib/api';
 import { cameraCommand, checkLink, fetchHistory, hub, isSynced, listenOnce, loadLink, logTurn, onPhone, saveLink, shownLook, speakNative, stopNative, type Cam, type PhoneLink } from '../lib/phone';
@@ -140,7 +141,8 @@ function loadSettings(): Settings {
     if (saved.ultron !== 2) Object.assign(saved, { ultron: 2, engine: 'ultron', accent: 'ultron' });
     // An older build saved the humanoid as an orb style; it is a separate look now.
     if (saved.orb !== 'neural' && saved.orb !== 'classic') delete saved.orb;
-    return { ...DEFAULTS, ...saved };
+    const sharedLanguage = useAppStore.getState().settings.speechLanguage;
+    return { ...DEFAULTS, ...saved, lang: saved.lang || sharedLanguage || DEFAULTS.lang };
   } catch {
     return DEFAULTS;
   }
@@ -574,6 +576,7 @@ export function UltronPage() {
       const next = { ...s, ...patch };
       try {
         localStorage.setItem('ultron.settings', JSON.stringify(next));
+        useAppStore.getState().updateSettings({ speechLanguage: next.lang });
       } catch {
         /* private mode: settings just don't persist */
       }
