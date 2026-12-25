@@ -554,9 +554,17 @@ def _env_disabled(name: str) -> bool:
     return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
 
 
+def _multiuser_server_enabled() -> bool:
+    from ultron.server.auth_sessions import google_auth_enabled
+
+    return google_auth_enabled(os.environ.get("OPENJARVIS_API_KEY", ""))
+
+
 def desktop_control_enabled() -> bool:  # Windows only (UI Automation)
-    return sys.platform == "win32" and not _env_disabled(
-        "ULTRON_DISABLE_DESKTOP_CONTROL"
+    return (
+        not _multiuser_server_enabled()
+        and sys.platform == "win32"
+        and not _env_disabled("ULTRON_DISABLE_DESKTOP_CONTROL")
     )
 
 
@@ -592,14 +600,16 @@ def _modules() -> tuple[Any, ...]:
         sentinel_mode,
     )
 
-    modules: list[Any] = [
-        pc_control,
-        browser_control,
-        assistant_tools,
-        sentinel_mode,
-        self_dev,
-    ]
-    if os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in (
+    modules: list[Any] = (
+        [assistant_tools] if _multiuser_server_enabled() else [
+            pc_control,
+            browser_control,
+            assistant_tools,
+            sentinel_mode,
+            self_dev,
+        ]
+    )
+    if not _multiuser_server_enabled() and os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in (
         "1",
         "true",
         "yes",
@@ -612,7 +622,7 @@ def _modules() -> tuple[Any, ...]:
         from ultron.server import desktop_control
 
         modules.insert(2, desktop_control)
-    if _bugbounty_enabled():
+    if not _multiuser_server_enabled() and _bugbounty_enabled():
         from ultron.server import bugbounty
 
         modules.append(bugbounty)
@@ -1855,7 +1865,7 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
     )
     from ultron.server import assistant_tools
 
-    if assistant_tools.is_own_echo(last):  # the mic caught Ultron (either app)
+    if not _multiuser_server_enabled() and assistant_tools.is_own_echo(last):
         logger.info("Ignored Ultron's own voice: %s", last[:80])
         return
     draft = _DRAFTS.pop(conv, None)
@@ -2197,6 +2207,35 @@ _ALLOWED_ORIGINS = (
     )
 )  # the Android app's webview and the hosted Ultron UI
 
+# Also allow the exact Infinity web origin declared for the Google OAuth callback.
+_google_redirect = urlparse(os.environ.get("GOOGLE_REDIRECT_URI", ""))
+if _google_redirect.scheme == "https" and _google_redirect.netloc:
+    _ALLOWED_ORIGINS = _ALLOWED_ORIGINS | {
+        f"{_google_redirect.scheme}://{_google_redirect.netloc}"
+    }
+
+
+def _multiuser_request(request: Request) -> bool:
+    return bool(getattr(request.app.state, "multiuser_enabled", False))
+
+
+def _deny_shared_device_control(request: Request) -> None:
+    """Do not expose process-global desktop/phone controls to multiple accounts."""
+    if _multiuser_request(request):
+        raise HTTPException(
+            status_code=403,
+            detail="This device-control feature is disabled on a shared Infinity server.",
+        )
+
+
+def _scoped_conversation(request: Request, conversation_id: str | None) -> str:
+    """Namespace in-memory drafts and confirmations by Google subject + assistant."""
+    from ultron.core.paths import get_tenant_scope
+
+    scope = get_tenant_scope()
+    conversation = (conversation_id or "voice").strip()[:128] or "voice"
+    return f"{scope}:{conversation}" if scope else conversation
+
 
 def _check(request: Request, json_body: bool = False) -> None:
     """CSRF + DNS-rebinding guard for every Ultron route.
@@ -2232,6 +2271,7 @@ def _check(request: Request, json_body: bool = False) -> None:
 @ultron_router.get("/v1/ultron/apps")
 def ultron_apps(request: Request, day: str = "today") -> dict[str, Any]:
     _check(request)
+    _deny_shared_device_control(request)
     from ultron.server import app_tracker
 
     return app_tracker.usage(day, 5)
@@ -2240,9 +2280,10 @@ def ultron_apps(request: Request, day: str = "today") -> dict[str, Any]:
 @ultron_router.post("/v1/ultron/reply")
 def ultron_reply(req: _ReplyRequest, request: Request) -> dict[str, Any]:
     _check(request, json_body=True)
-    if _unverified_spoken_reply(req.conversation_id, req.spoken, req.messages):
+    conversation_id = _scoped_conversation(request, req.conversation_id)
+    if _unverified_spoken_reply(conversation_id, req.spoken, req.messages):
         return {"text": _UNVERIFIED.strip(), "draft_pending": True}
-    text, pending = reply(req.conversation_id, req.messages)
+    text, pending = reply(conversation_id, req.messages)
     from ultron.server import assistant_tools
 
     assistant_tools.remember_said(text)
@@ -2257,12 +2298,13 @@ def ultron_reply_stream(req: _ReplyRequest, request: Request) -> StreamingRespon
     in so the HUD orb can show thinking effort and tool use.
     """
     _check(request, json_body=True)
+    conversation_id = _scoped_conversation(request, req.conversation_id)
 
     def body():
         from ultron.server import assistant_tools
 
         said = ""  # each sentence is remembered as soon as it's complete
-        if _unverified_spoken_reply(req.conversation_id, req.spoken, req.messages):
+        if _unverified_spoken_reply(conversation_id, req.spoken, req.messages):
             yield _UNVERIFIED
             return
         try:
@@ -2288,7 +2330,7 @@ def ultron_reply_stream(req: _ReplyRequest, request: Request) -> StreamingRespon
                     yield event_frame({"type": "tool", "name": "look", "phase": "end"})
                 logger.info("Vision mode saw: %s", seen[:160])
                 messages = vision_mode.with_view(messages, seen)
-            for item in reply_events(req.conversation_id, messages):
+            for item in reply_events(conversation_id, messages):
                 if isinstance(item, str):
                     said += item
                     if re.search(r"[.!?।]\s*$", said):
@@ -2321,6 +2363,7 @@ class _SpeakRequest(BaseModel):
 def ultron_browser_next(request: Request) -> dict[str, Any]:
     """Return one pending browser command to the authenticated Ultron HUD."""
     _check(request)
+    _deny_shared_device_control(request)
     from ultron.server import browser_pilot_bridge
 
     return {"command": browser_pilot_bridge.take_next()}
@@ -2330,6 +2373,7 @@ def ultron_browser_next(request: Request) -> dict[str, Any]:
 def ultron_browser_result(request: Request, body: dict[str, Any]) -> dict[str, bool]:
     """Complete a browser command relayed by the installed Chrome extension."""
     _check(request, json_body=True)
+    _deny_shared_device_control(request)
     command_id = str(body.get("id", ""))[:64]
     result = body.get("result")
     if not command_id or not isinstance(result, dict):
@@ -2404,6 +2448,7 @@ def ultron_bugbounty(request: Request) -> dict[str, Any]:
 def ultron_vision(request: Request, on: bool, mini: bool = False) -> dict[str, Any]:
     """The HUD reports vision mode, and whether its window should float small (desktop app)."""
     _check(request)
+    _deny_shared_device_control(request)
     _VISION.update(on=on, mini=on and mini)
     return {"on": _VISION["on"], "mini": _VISION["mini"]}
 
@@ -2457,6 +2502,7 @@ def ultron_tool_switch(req: _ToolSwitch, request: Request) -> dict[str, bool]:
 def ultron_pilot(request: Request, on: bool) -> dict[str, Any]:
     """The HUD's Pilot button and the tray menu turn Pilot mode on or off."""
     _check(request)
+    _deny_shared_device_control(request)
     from ultron.server import pilot_mode
 
     return {"say": _pilot(on), "on": pilot_mode.STATE["on"]}
@@ -2466,6 +2512,7 @@ def ultron_pilot(request: Request, on: bool) -> dict[str, Any]:
 def ultron_sentinel(request: Request, on: bool = True) -> dict[str, Any]:
     """Settings switch between the orb and the humanoid Sentinel look."""
     _check(request)
+    _deny_shared_device_control(request)
     from ultron.server import sentinel_mode
 
     sentinel_mode.set_look("humanoid" if on else "orb")
@@ -2528,6 +2575,7 @@ def ultron_stats(request: Request) -> dict[str, Any]:
 def ultron_selfdev(request: Request) -> dict[str, Any]:
     """The current self-dev job (experimental): request, state, plan, checks."""
     _check(request)
+    _deny_shared_device_control(request)
     from ultron.server import self_dev
 
     return self_dev.status()
@@ -2537,6 +2585,7 @@ def ultron_selfdev(request: Request) -> dict[str, Any]:
 def ultron_voice(request: Request) -> dict[str, Any]:
     """Voice ID state for the setup screen: learned yet, and the lines to read."""
     _check(request)
+    _deny_shared_device_control(request)
     from ultron import voice_id
 
     return {"enrolled": voice_id.PRINT.exists(), "lines": voice_id.LINES}
@@ -2576,9 +2625,13 @@ async def ultron_voice_learn(request: Request) -> dict[str, Any]:
 async def ultron_voice_check(
     request: Request, rate: int = 16000, conv: str | None = None
 ) -> dict[str, Any]:
-    """Is this the owner talking? Body: raw 16-bit mono PCM at `rate` Hz (no decoding,
-    so it's fast: the window checks each sentence its browser ears heard)."""
+    """Is this the owner talking? Body: raw 16-bit mono PCM at `rate` Hz."""
     _check(request)
+    # Multi-user accounts rely on their signed Google session rather than a
+    # single shared device voiceprint stored on the server.
+    if _multiuser_request(request):
+        return {"owner": True, "score": None}
+    conv = _scoped_conversation(request, conv)
     import asyncio
 
     import numpy as np
@@ -2644,6 +2697,7 @@ async def ultron_voice_check(
 @ultron_router.delete("/v1/ultron/voice")
 def ultron_voice_forget(request: Request) -> dict[str, Any]:
     _check(request)
+    _deny_shared_device_control(request)
     from ultron import voice_id
 
     return {"forgot": voice_id.forget()}
@@ -2652,6 +2706,7 @@ def ultron_voice_forget(request: Request) -> dict[str, Any]:
 @ultron_router.get("/v1/ultron/owner")
 def ultron_owner_get(request: Request) -> dict[str, bool]:
     _check(request)
+    _deny_shared_device_control(request)
     from ultron import owner_lock
 
     return {"locked": owner_lock.locked()}
@@ -2662,6 +2717,7 @@ def ultron_owner_set(request: Request) -> dict[str, Any]:
     """Turn the owner lock on; return the key once so this window keeps acting
     as owner. Local only (see _check); the key is never logged or committed."""
     _check(request)
+    _deny_shared_device_control(request)
     from ultron import owner_lock
 
     return {"locked": True, "key": owner_lock.enable()}
@@ -2670,6 +2726,7 @@ def ultron_owner_set(request: Request) -> dict[str, Any]:
 @ultron_router.delete("/v1/ultron/owner")
 def ultron_owner_del(request: Request) -> dict[str, bool]:
     _check(request)
+    _deny_shared_device_control(request)
     from ultron import owner_lock
 
     owner_lock.disable()
@@ -2702,6 +2759,7 @@ def _tailnet_address() -> str | None:
 @ultron_router.get("/v1/ultron/phone")
 def ultron_phone_get(request: Request) -> dict[str, Any]:
     _check(request)
+    _deny_shared_device_control(request)
     from ultron import phone_link
 
     return {"paired": phone_link.paired()}
@@ -2711,6 +2769,7 @@ def ultron_phone_get(request: Request) -> dict[str, Any]:
 def ultron_phone_pair(request: Request) -> dict[str, Any]:
     """Make (or show again) the phone pairing key. Only from this PC, never the phone."""
     _check(request)
+    _deny_shared_device_control(request)
     _local_only(request)
     from ultron import phone_link
 
@@ -2728,6 +2787,7 @@ def ultron_phone_keys(
     Paid keys (Claude, OpenAI, custom provider) stay on the PC unless paid=1.
     """
     _check(request)
+    _deny_shared_device_control(request)
     from ultron import phone_link
     from ultron.server.cloud_router import _load_keys
 
@@ -2768,6 +2828,7 @@ def ultron_phone_keys(
 @ultron_router.delete("/v1/ultron/phone")
 def ultron_phone_unpair(request: Request) -> dict[str, bool]:
     _check(request)
+    _deny_shared_device_control(request)
     _local_only(request)
     from ultron import phone_link
 
@@ -2832,6 +2893,7 @@ def ultron_history_add(request: Request, body: dict[str, Any]) -> dict[str, int]
 def ultron_presence(request: Request) -> dict[str, Any]:
     """The saved look and the desktop app's voice state, for the Ultron window."""
     _check(request)
+    _deny_shared_device_control(request)
     from ultron.server import sentinel_mode
 
     return sentinel_mode.presence()
@@ -2841,6 +2903,7 @@ def ultron_presence(request: Request) -> dict[str, Any]:
 def ultron_presence_set(request: Request, body: dict[str, Any]) -> dict[str, Any]:
     """The desktop app reports its voice state (idle, hearing, thinking, speaking...)."""
     _check(request, json_body=True)
+    _deny_shared_device_control(request)
     from ultron.server import sentinel_mode
 
     sentinel_mode.set_presence(str(body.get("state", "idle"))[:20])
@@ -2854,6 +2917,7 @@ def ultron_events(
     """Reminders / morning brief waiting to be spoken. The HUD reports when it
     is listening so the background desktop app pauses its own mic (no double answers)."""
     _check(request)
+    _deny_shared_device_control(request)
     import time as _time
 
     from ultron.server import assistant_tools
