@@ -543,6 +543,8 @@ def _handle_direct(
     kwargs: dict[str, Any] = {}
     if req.tools:
         kwargs["tools"] = req.tools
+    if req.reasoning_effort:
+        kwargs["reasoning_effort"] = req.reasoning_effort
     if bus:
         from ultron.telemetry.instrumented_engine import InstrumentedEngine
         from ultron.telemetry.wrapper import instrumented_generate
@@ -697,8 +699,11 @@ def _handle_agent(
     # itself reads self._model throughout the call.
     with _get_agent_model_lock(agent):
         original_model = agent._model
+        original_engine_options = dict(getattr(agent, "_engine_options", {}) or {})
         if model:
             agent._model = model
+        if req.reasoning_effort and hasattr(agent, "_engine_options"):
+            agent._engine_options = {**original_engine_options, "reasoning_effort": req.reasoning_effort}
         try:
             if trace_store is not None:
                 from ultron.traces.collector import TraceCollector
@@ -709,6 +714,8 @@ def _handle_agent(
                 result = agent.run(input_text, context=ctx)
         finally:
             agent._model = original_model
+            if hasattr(agent, "_engine_options"):
+                agent._engine_options = original_engine_options
 
     usage = UsageInfo(
         prompt_tokens=result.metadata.get("prompt_tokens", 0),
@@ -1049,7 +1056,11 @@ async def _handle_stream(
             # is_cloud attribute.
             if use_cloud:
                 token_iter = stream_cloud(
-                    model, messages, req.temperature, req.max_tokens
+                    model,
+                    messages,
+                    req.temperature,
+                    req.max_tokens,
+                    reasoning_effort=req.reasoning_effort,
                 )
             else:
                 # Use engine.stream() by default (preserves mock-engine
@@ -1079,6 +1090,7 @@ async def _handle_stream(
                         model=model,
                         temperature=req.temperature,
                         max_tokens=req.max_tokens,
+                        **({"reasoning_effort": req.reasoning_effort} if req.reasoning_effort else {}),
                     )
             async for token in token_iter:
                 full_content += token
