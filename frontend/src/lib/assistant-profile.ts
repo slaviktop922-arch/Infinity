@@ -1,5 +1,5 @@
 export type AssistantId = 'jarvis' | 'ultron';
-export type ModelEffort = 'low' | 'medium' | 'high' | 'max';
+export type ModelEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 const ACTIVE_ASSISTANT_KEY = 'infinity.activeAssistant';
 const INITIAL_ASSISTANT_CHOICE_KEY = 'infinity.initialAssistantChosen';
