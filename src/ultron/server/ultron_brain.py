@@ -2327,7 +2327,8 @@ def ultron_reply(req: _ReplyRequest, request: Request) -> dict[str, Any]:
     text, pending = reply(conversation_id, req.messages)
     from ultron.server import assistant_tools
 
-    assistant_tools.remember_said(text)
+    if not _multiuser_request(request):
+        assistant_tools.remember_said(text)
     return {"text": text, "draft_pending": pending}
 
 
@@ -2375,7 +2376,8 @@ def ultron_reply_stream(req: _ReplyRequest, request: Request) -> StreamingRespon
                 if isinstance(item, str):
                     said += item
                     if re.search(r"[.!?।]\s*$", said):
-                        assistant_tools.remember_said(said)
+                        if not _multiuser_request(request):
+                            assistant_tools.remember_said(said)
                         said = ""
                     yield item
                 elif req.events:
