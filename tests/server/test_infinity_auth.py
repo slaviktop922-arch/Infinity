@@ -1,5 +1,7 @@
 """Tests for Infinity's Google-authenticated multi-user boundary."""
 
+# ruff: noqa: E402, I001
+
 from __future__ import annotations
 
 import hashlib
