@@ -703,7 +703,10 @@ def _handle_agent(
         if model:
             agent._model = model
         if req.reasoning_effort and hasattr(agent, "_engine_options"):
-            agent._engine_options = {**original_engine_options, "reasoning_effort": req.reasoning_effort}
+            agent._engine_options = {
+                **original_engine_options,
+                "reasoning_effort": req.reasoning_effort,
+            }
         try:
             if trace_store is not None:
                 from ultron.traces.collector import TraceCollector
@@ -1090,7 +1093,11 @@ async def _handle_stream(
                         model=model,
                         temperature=req.temperature,
                         max_tokens=req.max_tokens,
-                        **({"reasoning_effort": req.reasoning_effort} if req.reasoning_effort else {}),
+                        **(
+                            {"reasoning_effort": req.reasoning_effort}
+                            if req.reasoning_effort
+                            else {}
+                        ),
                     )
             async for token in token_iter:
                 full_content += token
