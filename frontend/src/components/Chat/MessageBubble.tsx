@@ -5,7 +5,9 @@ import rehypeKatex from 'rehype-katex';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import 'katex/dist/katex.min.css';
-import { Copy, Check } from 'lucide-react';
+import { Copy, Check, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { getActiveAssistant } from '../../lib/assistant-profile';
+import { getMessageRating, isLearningEnabled, recordLearningFeedback, type AnswerRating } from '../../lib/assistant-learning';
 import { AudioPlayer } from './AudioPlayer';
 import { ToolCallCard } from './ToolCallCard';
 import { ResearchTimeline } from './ResearchTimeline';
@@ -18,6 +20,7 @@ import { stripThinkTags } from '../../lib/message-text';
 interface Props {
   message: ChatMessage;
   isLive?: boolean;
+  learningPrompt?: string;
 }
 
 function getTextContent(node: any): string {
@@ -109,7 +112,14 @@ function CopyMessageButton({ content }: { content: string }) {
   );
 }
 
-export function MessageBubble({ message, isLive = false }: Props) {
+export function MessageBubble({ message, isLive = false, learningPrompt = '' }: Props) {
+  const assistant = getActiveAssistant();
+  const [rating, setRating] = useState<AnswerRating | null>(() => getMessageRating(message.id, assistant));
+  const learningEnabled = isLearningEnabled(assistant);
+  const rateAnswer = (next: AnswerRating) => {
+    const saved = recordLearningFeedback({ messageId: message.id, prompt: learningPrompt, answer: stripThinkTags(message.content), rating: next, assistant });
+    if (saved) setRating(next);
+  };
   const isUser = message.role === 'user';
 
   const cleanContent = useMemo(() => stripThinkTags(message.content), [message.content]);
@@ -189,9 +199,15 @@ export function MessageBubble({ message, isLive = false }: Props) {
         </div>
       )}
 
-      {/* Footer: copy + read aloud + x-ray */}
+      {/* Footer: copy + feedback + read aloud + x-ray */}
       <div className="flex items-center gap-2 mt-1.5">
         <CopyMessageButton content={cleanContent} />
+        {!isLive && cleanContent && learningEnabled && (
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => rateAnswer('helpful')} aria-label="Helpful answer" title="This answer was helpful" aria-pressed={rating === 'helpful'} className="p-1 rounded transition-colors cursor-pointer" style={{ color: rating === 'helpful' ? 'var(--color-accent)' : 'var(--color-text-tertiary)' }}><ThumbsUp size={14} /></button>
+            <button type="button" onClick={() => rateAnswer('not_helpful')} aria-label="Not helpful answer" title="This answer was not helpful" aria-pressed={rating === 'not_helpful'} className="p-1 rounded transition-colors cursor-pointer" style={{ color: rating === 'not_helpful' ? 'var(--color-accent)' : 'var(--color-text-tertiary)' }}><ThumbsDown size={14} /></button>
+          </div>
+        )}
         {!isUser && !isLive && (
           <SpeakMessageButton messageId={message.id} content={cleanContent} />
         )}
