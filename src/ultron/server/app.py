@@ -363,6 +363,7 @@ def create_app(
     )
 
     from fastapi.responses import JSONResponse
+
     from ultron.server.tenant_services import TenantContextRequiredError
 
     @app.exception_handler(TenantContextRequiredError)
