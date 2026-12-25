@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import re
 from typing import Any
-from urllib.parse import quote_plus, urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs
 
 import httpx
 
@@ -23,9 +23,14 @@ def _video_id(value: str) -> str | None:
     try:
         parsed = urlparse(value if "://" in value else "https://" + value)
         host = parsed.netloc.lower().split(":")[0]
-        if host.endswith("youtu.be"):
+        if host == "youtu.be" or host.endswith(".youtu.be"):
             candidate = parsed.path.strip("/").split("/")[0]
-        elif host.endswith("youtube.com") or host.endswith("youtube-nocookie.com"):
+        elif (
+            host == "youtube.com"
+            or host.endswith(".youtube.com")
+            or host == "youtube-nocookie.com"
+            or host.endswith(".youtube-nocookie.com")
+        ):
             if parsed.path == "/watch":
                 candidate = parse_qs(parsed.query).get("v", [""])[0]
             else:
