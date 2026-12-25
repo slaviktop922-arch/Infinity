@@ -1,4 +1,4 @@
-name: Build Infinity Android APK
+name: Build Infinity APK
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Infinity
+    name: Build Infinity APK
     runs-on: ubuntu-22.04
 
     steps:
