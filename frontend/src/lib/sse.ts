@@ -20,6 +20,7 @@ export async function* streamChat(
     method: 'POST',
     headers: { ...authHeaders({ 'Content-Type': 'application/json', ...timeZoneHeaders() }), 'X-Infinity-Assistant': getActiveAssistant() },
     body: JSON.stringify(request),
+    credentials: 'include',
     signal,
   });
 
@@ -72,6 +73,7 @@ export async function* streamResearch(
     method: 'POST',
     headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ query, ...(model ? { model } : {}) }),
+    credentials: 'include',
     signal,
   });
 
