@@ -71,13 +71,13 @@ describe('getApiKey', () => {
 describe('authHeaders', () => {
   it('omits Authorization when no key is set (keyless default unchanged)', async () => {
     const { authHeaders } = await freshApi();
-    expect(authHeaders()).toEqual({});
+    expect(authHeaders()).toEqual({ 'X-Infinity-Assistant': 'jarvis' });
   });
 
   it('adds a Bearer Authorization header when a key is set', async () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ apiKey: 'sk-local-123' }));
     const { authHeaders } = await freshApi();
-    expect(authHeaders()).toEqual({ Authorization: 'Bearer sk-local-123' });
+    expect(authHeaders()).toEqual({ Authorization: 'Bearer sk-local-123', 'X-Infinity-Assistant': 'jarvis' });
   });
 
   it('merges extra headers alongside Authorization', async () => {
@@ -86,6 +86,7 @@ describe('authHeaders', () => {
     expect(authHeaders({ 'Content-Type': 'application/json' })).toEqual({
       'Content-Type': 'application/json',
       Authorization: 'Bearer sk-local-123',
+      'X-Infinity-Assistant': 'jarvis',
     });
   });
 });
@@ -111,6 +112,7 @@ describe('managed agent channels', () => {
         headers: {
           'Content-Type': 'application/json',
           Authorization: 'Bearer test-key',
+          'X-Infinity-Assistant': 'jarvis',
         },
         body: JSON.stringify({
           channel_type: 'sendblue',
@@ -129,7 +131,7 @@ describe('managed agent channels', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       'https://ultron.example/v1/managed-agents/agent-1/channels/binding-1',
-      { method: 'DELETE', headers: { Authorization: 'Bearer test-key' } },
+      { method: 'DELETE', headers: { Authorization: 'Bearer test-key', 'X-Infinity-Assistant': 'jarvis' } },
     );
   });
 });
@@ -139,7 +141,7 @@ describe('tool credentials', () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ TAVILY_API_KEY: true }), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Infinity-Assistant': 'jarvis' },
       }),
     );
     const { fetchToolCredentialStatus } = await freshApi();
@@ -149,7 +151,7 @@ describe('tool credentials', () => {
     });
     expect(fetchMock).toHaveBeenCalledWith(
       '/v1/tools/web_search/credentials/status',
-      { headers: {} },
+      { headers: { 'X-Infinity-Assistant': 'jarvis' } },
     );
   });
 
@@ -176,7 +178,7 @@ describe('tool credentials', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       '/v1/tools/web_search/credentials/TAVILY_API_KEY',
-      { method: 'DELETE', headers: {} },
+      { method: 'DELETE', headers: { 'X-Infinity-Assistant': 'jarvis' } },
     );
   });
 });
