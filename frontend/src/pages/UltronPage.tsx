@@ -3,6 +3,7 @@ import type React from 'react';
 import { useNavigate } from 'react-router';
 import { SPEECH_LANGUAGES } from '../lib/speech-languages';
 import { useAppStore } from '../lib/store';
+import { accountStorageKey } from '../lib/account-storage';
 import { ChevronDown, Crosshair, Eye, History, LayoutGrid, Mic, MicOff, Send, Settings2, Square, X } from 'lucide-react';
 import { authHeaders, isTauri, synthesizeSpeech, transcribeAudio } from '../lib/api';
 import { cameraCommand, checkLink, fetchHistory, hub, isSynced, listenOnce, loadLink, logTurn, onPhone, saveLink, shownLook, speakNative, stopNative, type Cam, type PhoneLink } from '../lib/phone';
@@ -35,7 +36,7 @@ import { OrbParams, demoFrame, resolveOrbState, splitStatusFrames, type Effort, 
  * neural orb (WebGL, lib/neuralOrb.ts), with the classic canvas web as fallback.
  */
 
-const REPO = 'github.com/codeWithNitish01/OpenUltron';
+const REPO = 'github.com/slaviktop922-arch/Infinity';
 // Tips: UPI in India, USDT (ERC-20) everywhere else. The UPI QR only, not its ID (a phone number).
 const USDT = '0x0FCC9898c5b9a3AC2961a05bAcd983405F3Bc584';
 const CUPS = ['coffee', 'chai', 'tea', 'café', 'Kaffee', 'té', 'चाय']; // one cup, every language
@@ -136,7 +137,7 @@ async function isOwnerVoice(ring: Ring, from: number, to: number): Promise<Verdi
 
 function loadSettings(): Settings {
   try {
-    const saved = JSON.parse(localStorage.getItem('ultron.settings') || '{}');
+    const saved = JSON.parse(localStorage.getItem(accountStorageKey('ultron.settings')) || '{}');
     // Ultron -> Ultron: move old saved settings onto Ultron's voice and colour once.
     if (saved.ultron !== 2) Object.assign(saved, { ultron: 2, engine: 'ultron', accent: 'ultron' });
     // An older build saved the humanoid as an orb style; it is a separate look now.
@@ -272,15 +273,15 @@ export function UltronPage() {
   // First run: the setup tour (step VOICE records the owner's voice). null = closed.
   const [tour, setTour] = useState<number | null>(() =>
     // The tour is about the PC (and records your voice in the browser): not on the phone.
-    onPhone() || localStorage.getItem('ultron.toured') ? null : 0,
+    onPhone() || localStorage.getItem(accountStorageKey('ultron.toured')) ? null : 0,
   );
   const tourRef = useRef(tour);
   // Phone, first run: choose what answers. Asked again only when nothing can.
   const [setup, setSetup] = useState<SetupStep | null>(() =>
-    onPhone() && !localStorage.getItem('ultron.setup') && !loadLink().address && !cloudNames(loadLink()).length ? 'start' : null,
+    onPhone() && !localStorage.getItem(accountStorageKey('ultron.setup')) && !loadLink().address && !cloudNames(loadLink()).length ? 'start' : null,
   );
   const [local, setLocal] = useState(false); // Gemma, on this phone, is answering
-  const closeSetup = () => (localStorage.setItem('ultron.setup', '1'), setSetup(null));
+  const closeSetup = () => (localStorage.setItem(accountStorageKey('ultron.setup'), '1'), setSetup(null));
   // A thank-you note each time Ultron starts (a new window); one click closes it.
   const [support, setSupport] = useState(() => !onPhone() && !sessionStorage.getItem('ultron.support'));
   const closeSupport = () => (sessionStorage.setItem('ultron.support', '1'), setSupport(false));
@@ -423,7 +424,7 @@ export function UltronPage() {
   const pollRef = useRef<(() => void) | null>(null);
   tourRef.current = tour;
   const closeTour = useCallback(() => {
-    localStorage.setItem('ultron.toured', '1');
+    localStorage.setItem(accountStorageKey('ultron.toured'), '1');
     setTour(null);
   }, []);
   type Action = { ts: number; channel: string; tool: string; args: string; result: string };
@@ -464,7 +465,7 @@ export function UltronPage() {
     // Shared chat: show where you left off (on the PC or the phone), and remember it.
     const past = await fetchHistory();
     setLog((l) => (l.length ? l : past.map((e) => ({ role: e.role, text: e.text, meta: e.from === 'phone' ? 'phone' : undefined }))));
-    const fresh = Number(localStorage.getItem(FRESH_KEY) || 0); // "new conversation"
+    const fresh = Number(localStorage.getItem(accountStorageKey(FRESH_KEY)) || 0); // "new conversation"
     if (!historyRef.current.length)
       historyRef.current = past.filter((e) => e.ts > fresh).slice(-10).map((e) => ({ role: e.role === 'ultron' ? 'assistant' : 'user', content: e.text }));
   }, []);
@@ -524,7 +525,7 @@ export function UltronPage() {
     document.getElementById('jv-input')?.focus();
   };
   // Owner lock: when on, only this window can change or restart Ultron.
-  const [locked, setLocked] = useState(() => !!localStorage.getItem('ultron.owner'));
+  const [locked, setLocked] = useState(() => !!localStorage.getItem(accountStorageKey('ultron.owner')));
   // Kept on the PC, so it also applies to the desktop voice and Telegram. null: no PC to ask.
   const [adhd, setAdhd] = useState<boolean | null>(null);
   useEffect(() => {
@@ -549,14 +550,14 @@ export function UltronPage() {
       void fetch(hub() + '/v1/ultron/owner', { method: 'POST', headers: authHeaders() })
         .then((r) => r.json())
         .then((d) => {
-          if (d.key) localStorage.setItem('ultron.owner', d.key);
+          if (d.key) localStorage.setItem(accountStorageKey('ultron.owner'), d.key);
           setLocked(true);
         })
         .catch(() => undefined);
     } else {
       void fetch(hub() + '/v1/ultron/owner', { method: 'DELETE', headers: authHeaders() })
         .then(() => {
-          localStorage.removeItem('ultron.owner');
+          localStorage.removeItem(accountStorageKey('ultron.owner'));
           setLocked(false);
         })
         .catch(() => undefined);
@@ -656,7 +657,7 @@ export function UltronPage() {
     setSettings((s) => {
       const next = { ...s, ...patch };
       try {
-        localStorage.setItem('ultron.settings', JSON.stringify(next));
+        localStorage.setItem(accountStorageKey('ultron.settings'), JSON.stringify(next));
         useAppStore.getState().updateSettings({ speechLanguage: next.lang });
       } catch {
         /* private mode: settings just don't persist */
@@ -666,7 +667,7 @@ export function UltronPage() {
 
   // Ultron's look (orb or humanoid) is saved on the server, so a voice command, this panel and the
   // Settings page agree. It is kept apart from the orb settings: switching must not restart the mic loop.
-  const [look, setLookState] = useState<Look>(() => (onPhone() && localStorage.getItem('ultron.look') === 'humanoid' ? 'humanoid' : 'orb'));
+  const [look, setLookState] = useState<Look>(() => (onPhone() && localStorage.getItem(accountStorageKey('ultron.look')) === 'humanoid' ? 'humanoid' : 'orb'));
   // Phone: the humanoid takes a while to load, so the orb stays until it can be seen, and it stays
   // loaded behind the orb after that. The camera view has no look of its own.
   const [headReady, setHeadReady] = useState(false);
@@ -677,7 +678,7 @@ export function UltronPage() {
   lookRef.current = shown;
   const setLook = (v: Look) => {
     setLookState(v);
-    if (onPhone()) return localStorage.setItem('ultron.look', v); // the phone's look is its own
+    if (onPhone()) return localStorage.setItem(accountStorageKey('ultron.look'), v); // the phone's look is its own
     fetch(`${hub()}/v1/ultron/sentinel?on=${v === 'humanoid'}`, { method: 'POST', headers: authHeaders() }).catch(() => undefined);
   };
 
@@ -718,11 +719,11 @@ export function UltronPage() {
   }, [look, humanoidOrigin]);
   // Which side panels are folded away, remembered between visits.
   const [folded, setFolded] = useState<Record<string, boolean>>(() => {
-    try { return JSON.parse(localStorage.getItem('ultron.folded') || '{}'); } catch { return {}; }
+    try { return JSON.parse(localStorage.getItem(accountStorageKey('ultron.folded')) || '{}'); } catch { return {}; }
   });
   const fold = (k: string) => setFolded((f) => {
     const next = { ...f, [k]: !f[k] };
-    try { localStorage.setItem('ultron.folded', JSON.stringify(next)); } catch { /* not saved */ }
+    try { localStorage.setItem(accountStorageKey('ultron.folded'), JSON.stringify(next)); } catch { /* not saved */ }
     return next;
   });
 
@@ -1073,7 +1074,7 @@ export function UltronPage() {
       if (NEW_CHAT.test(text)) {
         historyRef.current = [];
         replyRef.current = '';
-        localStorage.setItem(FRESH_KEY, String(Date.now() / 1000));
+        localStorage.setItem(accountStorageKey(FRESH_KEY), String(Date.now() / 1000));
         say({ role: 'ultron', text: 'Fresh start.' });
         abortRef.current = null;
         return resume();

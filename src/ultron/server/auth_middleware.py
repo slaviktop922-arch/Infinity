@@ -11,6 +11,13 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from ultron.core.paths import assistant_context, tenant_context
+from ultron.server.auth_sessions import (
+    SESSION_COOKIE,
+    google_auth_enabled,
+    verify_session,
+)
+
 logger = logging.getLogger(__name__)
 
 _WS_AUTH_PROTOCOL = "ultron.auth.v1"
@@ -46,21 +53,35 @@ class AuthMiddleware(BaseHTTPMiddleware):
         # preflight is identified by both headers required by the CORS protocol.
         if self._is_cors_preflight(request):
             return await call_next(request)
+        auth = request.headers.get("Authorization", "")
+        scheme, _, token = auth.partition(" ")
+        api_key_valid = (
+            scheme.lower() == "bearer" and _api_keys_match(token, self._api_key)
+            if self._api_key and auth
+            else False
+        )
+        google_enabled = google_auth_enabled(self._api_key)
+        identity = (
+            verify_session(request.cookies.get(SESSION_COOKIE), self._api_key)
+            if google_enabled
+            else None
+        )
         if self._api_key and self._requires_auth(request.url.path):
-            auth = request.headers.get("Authorization", "")
-            if not auth:
-                return JSONResponse(
-                    {"detail": "Missing Authorization header"},
-                    status_code=401,
-                )
-            scheme, _, token = auth.partition(" ")
-            # Constant-time comparison to avoid leaking the key via timing.
-            if scheme.lower() != "bearer" or not _api_keys_match(token, self._api_key):
-                return JSONResponse(
-                    {"detail": "Invalid API key"},
-                    status_code=401,
-                )
-        return await call_next(request)
+            if google_enabled:
+                if identity is None and self._requires_google_session(request.url.path):
+                    return JSONResponse(
+                        {"detail": "Google sign-in required"}, status_code=401
+                    )
+            elif not api_key_valid:
+                detail = "Invalid API key" if auth else "Missing Authorization header"
+                return JSONResponse({"detail": detail}, status_code=401)
+
+        request.state.user_id = identity["sub"] if identity else None
+        request.state.user_email = identity["email"] if identity else None
+        with tenant_context(identity["sub"] if identity else None):
+            assistant_id = request.headers.get("X-Infinity-Assistant", "jarvis")
+            with assistant_context(assistant_id):
+                return await call_next(request)
 
     @staticmethod
     def _is_cors_preflight(request: Request) -> bool:
@@ -68,6 +89,27 @@ class AuthMiddleware(BaseHTTPMiddleware):
             request.method == "OPTIONS"
             and bool(request.headers.get("Origin"))
             and bool(request.headers.get("Access-Control-Request-Method"))
+        )
+
+    @staticmethod
+    def _requires_google_session(path: str) -> bool:
+        """Require a Google identity for every user-facing API in multi-user mode."""
+        if path in {
+            "/api/auth/session",
+            "/api/auth/google/start",
+            "/api/auth/google/callback",
+            "/api/auth/google/mobile-exchange",
+            "/api/auth/logout",
+        }:
+            return False
+        return (
+            path.startswith("/v1/")
+            or path.startswith("/api/")
+            or path == "/metrics"
+            or path.startswith("/metrics/")
+            or path in ("/openapi.json", "/docs", "/redoc")
+            or path.startswith("/docs/")
+            or path.startswith("/redoc/")
         )
 
     @staticmethod
@@ -186,6 +228,9 @@ def authenticate_websocket(
     protocol_valid = bool(credential_protocol and expected_protocol) and (
         _api_keys_match(credential_protocol, expected_protocol)
     )
+    if google_auth_enabled(expected_key):
+        session = verify_session(websocket.cookies.get(SESSION_COOKIE), expected_key)
+        return session is not None, selected_protocol
     return header_valid or protocol_valid, selected_protocol
 
 

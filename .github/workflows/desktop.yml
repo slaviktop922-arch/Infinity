@@ -402,6 +402,10 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Generate Infinity desktop app icons
+        working-directory: frontend
+        run: npx tauri icon ../assets/infinity-icon.svg --output src-tauri/icons
+
       - name: Download Ollama sidecar
         shell: bash
         env:

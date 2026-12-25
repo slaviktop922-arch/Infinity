@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScanLine, Sparkles, X } from 'lucide-react';
 import { cloudNames, pcKeys } from '../lib/brain';
+import { getConfiguredApiBase, setConfiguredApiBase, signOutInfinity } from '../lib/api';
+import { getActiveAccountEmail } from '../lib/account-storage';
+import { toast } from 'sonner';
 import { readQr, type PhoneLink } from '../lib/phone';
 import { linkCode, parseTailnetAddress, qr, readLinkCode } from '../lib/qr';
 import { CAM_CSS, openCam } from './PhoneVision';
@@ -47,6 +50,30 @@ export function PhoneLinkSettings(p: {
   const pc = pcKeys();
   const hasPcKeys = (['nvidia', 'openrouter', 'google', 'claude', 'openai'] as const).some((k) => !!pc[k]) || !!pc.other;
   const [linkError, setLinkError] = useState('');
+  const [infinityServerUrl, setInfinityServerUrl] = useState(() => getConfiguredApiBase());
+  const [infinityServerMessage, setInfinityServerMessage] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
+  const accountEmail = getActiveAccountEmail();
+  const handleInfinitySignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOutInfinity();
+      window.location.reload();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not sign out.');
+      setSigningOut(false);
+    }
+  };
+  const saveInfinityServer = () => {
+    try {
+      setConfiguredApiBase(infinityServerUrl);
+      setInfinityServerMessage('Saved. Reopening Ultron with the Infinity account service…');
+      window.location.reload();
+    } catch (error) {
+      setInfinityServerMessage(error instanceof Error ? error.message : 'Invalid server URL.');
+    }
+  };
   const field = (k: 'address' | 'key' | 'cloudBase' | 'cloudKey' | 'cloudModel') => ({
     value: link[k],
     onChange: (e: { target: { value: string } }) => {
@@ -61,6 +88,31 @@ export function PhoneLinkSettings(p: {
     p.onSave({ ...link, ...res });
   };
   return (
+    <>
+    <fieldset>
+      <legend>Infinity account and sync</legend>
+      <p className="jv-hint">Optional: connect a Google account to your Infinity server. Leave blank to keep using Ultron locally or paired to your PC.</p>
+      <label>
+        Infinity server URL
+        <input
+          value={infinityServerUrl}
+          onChange={(e) => { setInfinityServerUrl(e.target.value); setInfinityServerMessage(''); }}
+          placeholder="https://infinity-gemini.onrender.com"
+          autoCapitalize="none"
+          inputMode="url"
+        />
+      </label>
+      <button className="jv-reset jv-go" onClick={saveInfinityServer}>Save Infinity server</button>
+      {infinityServerMessage && <p className="jv-hint" role="status">{infinityServerMessage}</p>}
+      {accountEmail && (
+        <>
+          <p className="jv-hint">Signed in as {accountEmail}</p>
+          <button className="jv-reset" onClick={() => { void handleInfinitySignOut(); }} disabled={signingOut}>
+            {signingOut ? 'Signing out…' : 'Sign out of Infinity'}
+          </button>
+        </>
+      )}
+    </fieldset>
     <fieldset>
       <legend>How Ultron runs</legend>
       <div className="ph-tabs pl-mode" role="group" aria-label="How Ultron runs">
@@ -121,6 +173,7 @@ export function PhoneLinkSettings(p: {
         <p className="jv-hint">Your key stays on this phone and goes only to this address. It may cost you, so it stays off until you switch it on: Set up Ultron’s brain, AI key.</p>
       </details>
     </fieldset>
+    </>
   );
 }
 

@@ -26,6 +26,17 @@ fn brain<R: Runtime>() -> TauriPlugin<R> {
         .build()
 }
 
+/// Handles the short-lived Google OAuth handoff for the Android app.
+fn infinity_auth<R: Runtime>() -> TauriPlugin<R> {
+    Builder::new("infinityauth")
+        .setup(|_app, api| {
+            #[cfg(target_os = "android")]
+            api.register_android_plugin("com.ultron.phone", "InfinityAuthPlugin")?;
+            Ok(())
+        })
+        .build()
+}
+
 /// Pilot: does things in other apps for you, once Android's Accessibility switch is on.
 fn pilot<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("ultronpilot")
@@ -55,6 +66,7 @@ pub fn run() {
         .plugin(brain())
         .plugin(pilot())
         .plugin(command())
+        .plugin(infinity_auth())
         .run(tauri::generate_context!())
         .expect("error while running Ultron");
 }

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="loop" x1="70" y1="110" x2="440" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#27d9ff"/>
+      <stop offset=".46" stop-color="#3977ff"/>
+      <stop offset="1" stop-color="#d34dff"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="100" y1="110" x2="410" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b9f7ff"/>
+      <stop offset=".48" stop-color="#fff"/>
+      <stop offset="1" stop-color="#f4baff"/>
+    </linearGradient>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop stop-color="#172b55"/>
+      <stop offset="1" stop-color="#050914"/>
+    </radialGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="180" fill="none" stroke="#356dff" stroke-opacity=".16" stroke-width="2"/>
+  <circle cx="256" cy="256" r="205" fill="none" stroke="#a34cff" stroke-opacity=".12" stroke-width="2"/>
+  <path d="M83 256c46-75 98-113 155-113 76 0 133 113 209 113-46 75-98 113-155 113-76 0-133-113-209-113Z"
+        fill="none" stroke="url(#loop)" stroke-width="43" stroke-linecap="round" stroke-linejoin="round" filter="url(#soft)" opacity=".75"/>
+  <path d="M83 256c46-75 98-113 155-113 76 0 133 113 209 113-46 75-98 113-155 113-76 0-133-113-209-113Z"
+        fill="none" stroke="url(#loop)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+  <path d="M83 256c46-75 98-113 155-113 76 0 133 113 209 113"
+        fill="none" stroke="url(#shine)" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+  <path d="M447 256c-46 75-98 113-155 113-76 0-133-113-209-113"
+        fill="none" stroke="#8fcbff" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+  <circle cx="256" cy="256" r="11" fill="#fff" filter="url(#glow)"/>
+</svg>

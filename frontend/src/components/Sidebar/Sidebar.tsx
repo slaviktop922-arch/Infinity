@@ -18,14 +18,33 @@ import {
   ScrollText,
   Database,
   AudioLines,
+  LogOut,
 } from 'lucide-react';
 import { ConversationList } from './ConversationList';
 import { useAppStore } from '../../lib/store';
+import { setActiveAssistant } from '../../lib/assistant-profile';
+import { getActiveAccountEmail } from '../../lib/account-storage';
+import { signOutInfinity } from '../../lib/api';
+import { toast } from 'sonner';
 
 export function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
+  const accountEmail = getActiveAccountEmail();
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOutInfinity();
+      window.location.reload();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not sign out.');
+      setSigningOut(false);
+    }
+  };
 
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
@@ -54,8 +73,8 @@ export function Sidebar() {
   };
 
   const navItems = [
-    { path: '/', icon: MessageSquare, label: 'Chat' },
-    { path: '/ultron', icon: AudioLines, label: 'Voice Mode' },
+    { path: '/', icon: MessageSquare, label: 'Jarvis' },
+    { path: '/ultron', icon: AudioLines, label: 'Ultron' },
     { path: '/dashboard', icon: BarChart3, label: 'Dashboard' },
     { path: '/data-sources', icon: Database, label: 'Data Sources' },
     { path: '/agents', icon: Bot, label: 'Agents' },
@@ -200,7 +219,7 @@ export function Sidebar() {
               return (
                 <button
                   key={item.path}
-                  onClick={() => navigate(item.path)}
+                  onClick={() => { setActiveAssistant(item.path === '/ultron' ? 'ultron' : 'jarvis'); navigate(item.path); }}
                   className="relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors w-full text-left cursor-pointer"
                   style={{
                     background: isActive ? 'var(--color-accent-subtle)' : 'transparent',
@@ -230,6 +249,22 @@ export function Sidebar() {
               );
             })}
           </nav>
+          {accountEmail && (
+            <div className="px-3 py-2" style={{ borderTop: '1px solid var(--color-border)' }}>
+              <div className="truncate text-xs mb-2" style={{ color: 'var(--color-text-secondary)' }} title={accountEmail}>
+                {accountEmail}
+              </div>
+              <button
+                type="button"
+                onClick={() => { void handleSignOut(); }}
+                disabled={signingOut}
+                className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm cursor-pointer disabled:opacity-50"
+                style={{ color: 'var(--color-text-secondary)', background: 'var(--color-bg-secondary)' }}
+              >
+                <LogOut size={15} /> {signingOut ? 'Signing out…' : 'Sign out'}
+              </button>
+            </div>
+          )}
         </div>
       </aside>
     </>

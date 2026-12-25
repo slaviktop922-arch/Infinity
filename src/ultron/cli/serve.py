@@ -616,9 +616,29 @@ def serve(
         except Exception as exc:
             logger.debug("Agent manager init failed: %s", exc)
 
-    # Set up agent scheduler for cron/interval agents
+    # Resolve public API auth before starting any shared background workers.
+    # Multi-user mode must never run one global scheduler across all Google accounts.
+    import os as _os
+
+    api_key = _os.environ.get("OPENJARVIS_API_KEY", "")
+    if not api_key:
+        try:
+            import tomllib
+
+            _cfg_path = str(get_config_dir() / "config.toml")
+            with open(_cfg_path, "rb") as _f:
+                _raw = tomllib.load(_f)
+            api_key = _raw.get("server", {}).get("auth", {}).get("api_key", "")
+        except (FileNotFoundError, ImportError):
+            pass
+
+    from ultron.server.auth_sessions import google_auth_enabled
+
+    _infinity_multiuser_enabled = google_auth_enabled(api_key)
+
+    # Set up agent scheduler for single-user cron/interval agents only.
     agent_scheduler = None
-    if agent_manager is not None:
+    if agent_manager is not None and not _infinity_multiuser_enabled:
         try:
             from ultron.agents.executor import AgentExecutor
             from ultron.agents.scheduler import AgentScheduler
@@ -717,21 +737,22 @@ def serve(
         except Exception as exc:
             logger.debug("Agent scheduler init failed: %s", exc)
 
+    if _infinity_multiuser_enabled and agent_manager is not None:
+        # The request-scoped wrapper in create_app lazily creates one manager
+        # database per Google account + assistant. Do not retain the startup
+        # single-user manager or its shared SQLite file in multi-user mode.
+        close_manager = getattr(agent_manager, "close", None)
+        if callable(close_manager):
+            try:
+                close_manager()
+            except Exception:
+                logger.warning(
+                    "Could not close the single-user agent manager", exc_info=True
+                )
+        agent_manager = None
+        logger.info("Infinity multi-user mode: shared agent scheduler disabled")
+
     # --- Channel Gateway: API key, sessions, ChannelBridge ---
-    import os as _os
-
-    api_key = _os.environ.get("OPENJARVIS_API_KEY", "")
-    if not api_key:
-        try:
-            import tomllib
-
-            _cfg_path = str(get_config_dir() / "config.toml")
-            with open(_cfg_path, "rb") as _f:
-                _raw = tomllib.load(_f)
-            api_key = _raw.get("server", {}).get("auth", {}).get("api_key", "")
-        except (FileNotFoundError, ImportError):
-            pass
-
     from ultron.server.auth_middleware import check_bind_safety
 
     check_bind_safety(bind_host, api_key=api_key)

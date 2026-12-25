@@ -2,6 +2,8 @@ import type { ModelInfo, SavingsData, ServerInfo } from '../types';
 import { serializeToolCallArguments } from './tool-call';
 import { timeZoneHeaders } from './timezone';
 import { getPhonePairKey } from './vault';
+import { ACTIVE_ACCOUNT_KEY, accountStorageKey, setActiveAccount } from './account-storage';
+import { getActiveAssistant } from './assistant-profile';
 
 // ---------------------------------------------------------------------------
 // Supabase config
@@ -58,21 +60,56 @@ export async function initApiBase(): Promise<void> {
 
 const DESKTOP_API_FALLBACK = 'http://127.0.0.1:8000';
 
+const INFINITY_SERVER_URL_KEY = 'infinity.server-url';
+
 const getSettingsApiUrl = (): string => {
   try {
-    const raw = localStorage.getItem('openjarvis-settings');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed.apiUrl) return parsed.apiUrl.replace(/\/+$/, '');
+    // The device-level URL entered in Ultron settings is the explicit choice.
+    const configuredServer = localStorage.getItem(INFINITY_SERVER_URL_KEY);
+    if (configuredServer?.trim()) return configuredServer.trim().replace(/\/+$/, '');
+
+    const accountRaw = localStorage.getItem(accountStorageKey('openjarvis-settings'));
+    if (accountRaw) {
+      const parsed = JSON.parse(accountRaw);
+      if (typeof parsed.apiUrl === 'string' && parsed.apiUrl.trim()) {
+        return parsed.apiUrl.replace(/\/+$/, '');
+      }
+    }
+
+    // Legacy anonymous/local installs retain their existing API URL.
+    const sharedRaw = localStorage.getItem('openjarvis-settings');
+    if (sharedRaw) {
+      const parsed = JSON.parse(sharedRaw);
+      if (typeof parsed.apiUrl === 'string' && parsed.apiUrl.trim()) {
+        return parsed.apiUrl.replace(/\/+$/, '');
+      }
     }
   } catch {}
   return '';
+}
+
+export function setConfiguredApiBase(value: string): void {
+  const normalized = value.trim().replace(/\/+$/, '');
+  if (!normalized) {
+    localStorage.removeItem(INFINITY_SERVER_URL_KEY);
+    return;
+  }
+  const parsed = new URL(normalized);
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname))) {
+    throw new Error('Use an HTTPS server URL (HTTP is allowed only for localhost).');
+  }
+  localStorage.setItem(INFINITY_SERVER_URL_KEY, parsed.origin);
+}
+
+export const getConfiguredApiBase = (): string => {
+  const settingsUrl = getSettingsApiUrl();
+  if (settingsUrl) return settingsUrl;
+  return import.meta.env.VITE_API_URL || '';
 };
 
 export const getBase = (): string => {
-  const settingsUrl = getSettingsApiUrl();
-  if (settingsUrl) return settingsUrl;
-  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
+  const configuredUrl = getConfiguredApiBase();
+  if (configuredUrl) return configuredUrl;
   if (isTauri()) return _tauriApiBase || DESKTOP_API_FALLBACK;
   return '';
 };
@@ -84,12 +121,26 @@ export const getBase = (): string => {
 // Returns '' when unset, so a keyless local server keeps working unchanged.
 export const getApiKey = (): string => {
   try {
+    // Google-authenticated accounts use their HttpOnly session cookie.
+    // Never fall back to another account's legacy/shared local API key.
+    const activeAccount = localStorage.getItem(ACTIVE_ACCOUNT_KEY);
+    if (activeAccount) {
+      const accountRaw = localStorage.getItem(accountStorageKey('openjarvis-settings'));
+      if (!accountRaw) return '';
+      const parsed = JSON.parse(accountRaw);
+      return parsed.apiKey ? String(parsed.apiKey) : '';
+    }
+
     const raw = localStorage.getItem('openjarvis-settings');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed.apiKey) return String(parsed.apiKey);
     }
   } catch {}
+  // Build-time keys remain for anonymous/local single-user deployments only.
+  if (typeof localStorage !== 'undefined' && localStorage.getItem(ACTIVE_ACCOUNT_KEY)) {
+    return '';
+  }
   if (import.meta.env.VITE_OPENJARVIS_API_KEY) {
     return import.meta.env.VITE_OPENJARVIS_API_KEY as string;
   }
@@ -108,11 +159,12 @@ export const authHeaders = (
     : { ...extra };
   // Owner lock: prove this window is the owner's so owner-only actions run.
   const owner =
-    typeof localStorage !== 'undefined' ? localStorage.getItem('ultron.owner') : '';
+    typeof localStorage !== 'undefined' ? localStorage.getItem(accountStorageKey('ultron.owner')) : '';
   if (owner) h['X-Ultron-Owner'] = owner;
   // Phone link (Android app only): lets the paired phone reach the PC (lib/phone.ts).
   const phone = getPhonePairKey();
   if (phone) h['X-Ultron-Phone'] = phone;
+  h['X-Infinity-Assistant'] = getActiveAssistant();
   return h;
 };
 
@@ -128,7 +180,14 @@ export const apiFetch = (
   const headers = authHeaders(
     (init.headers as Record<string, string> | undefined) ?? {},
   );
-  return fetch(`${getBase()}${path}`, { ...init, headers });
+  // Auth bootstrap/logout endpoints must not receive an old account's API key
+  // or device-pairing credentials. They use the HttpOnly Google session cookie.
+  if (path.startsWith('/api/auth/')) {
+    delete headers.Authorization;
+    delete headers['X-Ultron-Owner'];
+    delete headers['X-Ultron-Phone'];
+  }
+  return fetch(`${getBase()}${path}`, { credentials: 'include', ...init, headers });
 };
 
 async function tauriInvoke<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
@@ -1221,3 +1280,13 @@ export async function setInferenceSource(
 export const stageInferenceSource = (
   src: InferenceSource & { apiKey?: string },
 ): Promise<void> => setInferenceSource(src, { pending: true });
+
+
+/** End the current Google session without deleting this account's saved data. */
+export async function signOutInfinity(): Promise<void> {
+  const response = await apiFetch('/api/auth/logout', { method: 'POST' });
+  if (!response.ok) {
+    throw new Error(`Sign-out failed (${response.status})`);
+  }
+  setActiveAccount(null);
+}

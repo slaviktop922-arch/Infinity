@@ -70,9 +70,14 @@ def warm() -> None:
     """
 
     def load() -> None:
-        import edge_tts  # noqa: F401
-        import scipy.signal  # noqa: F401
-        import soundfile  # noqa: F401
+        try:
+            import edge_tts  # noqa: F401
+            import scipy.signal  # noqa: F401
+            import soundfile  # noqa: F401
+        except ImportError:
+            # Voice packages are optional for API-only and minimal installs.
+            # A failed warm-up must not leak an exception from a daemon thread.
+            return
 
     threading.Thread(target=load, name="ultron-voice-warm", daemon=True).start()
 

@@ -69,15 +69,22 @@ describe('getApiKey', () => {
 });
 
 describe('authHeaders', () => {
+  it('does not reuse a legacy API key for a Google-authenticated account', async () => {
+    localStorage.setItem('infinity-active-account', 'google-subject-1');
+    localStorage.setItem('openjarvis-settings', JSON.stringify({ apiKey: 'legacy-shared-key' }));
+    const { getApiKey } = await freshApi();
+    expect(getApiKey()).toBe('');
+  });
+
   it('omits Authorization when no key is set (keyless default unchanged)', async () => {
     const { authHeaders } = await freshApi();
-    expect(authHeaders()).toEqual({});
+    expect(authHeaders()).toEqual({ 'X-Infinity-Assistant': 'jarvis' });
   });
 
   it('adds a Bearer Authorization header when a key is set', async () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ apiKey: 'sk-local-123' }));
     const { authHeaders } = await freshApi();
-    expect(authHeaders()).toEqual({ Authorization: 'Bearer sk-local-123' });
+    expect(authHeaders()).toEqual({ Authorization: 'Bearer sk-local-123', 'X-Infinity-Assistant': 'jarvis' });
   });
 
   it('merges extra headers alongside Authorization', async () => {
@@ -86,6 +93,7 @@ describe('authHeaders', () => {
     expect(authHeaders({ 'Content-Type': 'application/json' })).toEqual({
       'Content-Type': 'application/json',
       Authorization: 'Bearer sk-local-123',
+      'X-Infinity-Assistant': 'jarvis',
     });
   });
 });
@@ -108,9 +116,11 @@ describe('managed agent channels', () => {
       'https://ultron.example/v1/managed-agents/agent-1/channels',
       {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           Authorization: 'Bearer test-key',
+          'X-Infinity-Assistant': 'jarvis',
         },
         body: JSON.stringify({
           channel_type: 'sendblue',
@@ -129,7 +139,7 @@ describe('managed agent channels', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       'https://ultron.example/v1/managed-agents/agent-1/channels/binding-1',
-      { method: 'DELETE', headers: { Authorization: 'Bearer test-key' } },
+      { method: 'DELETE', credentials: 'include', headers: { Authorization: 'Bearer test-key', 'X-Infinity-Assistant': 'jarvis' } },
     );
   });
 });
@@ -149,7 +159,7 @@ describe('tool credentials', () => {
     });
     expect(fetchMock).toHaveBeenCalledWith(
       '/v1/tools/web_search/credentials/status',
-      { headers: {} },
+      { credentials: 'include', headers: { 'X-Infinity-Assistant': 'jarvis' } },
     );
   });
 
@@ -163,7 +173,8 @@ describe('tool credentials', () => {
 
     expect(fetchMock).toHaveBeenCalledWith('/v1/tools/web_search/credentials', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', 'X-Infinity-Assistant': 'jarvis' },
       body: JSON.stringify({ TAVILY_API_KEY: 'tvly-test' }),
     });
   });
@@ -176,7 +187,7 @@ describe('tool credentials', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       '/v1/tools/web_search/credentials/TAVILY_API_KEY',
-      { method: 'DELETE', headers: {} },
+      { method: 'DELETE', credentials: 'include', headers: { 'X-Infinity-Assistant': 'jarvis' } },
     );
   });
 });

@@ -13,6 +13,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
+from ultron.assistant_profiles import load_assistant_prompt, normalize_assistant_id
 from ultron.core.paths import get_config_dir
 from ultron.core.types import Message, Role, ToolCall
 from ultron.server.model_capabilities import is_embed_only_model
@@ -20,6 +21,7 @@ from ultron.server.models import (
     ChatCompletionChunk,
     ChatCompletionRequest,
     ChatCompletionResponse,
+    ChatMessage,
     Choice,
     ChoiceMessage,
     ComplexityInfo,
@@ -158,6 +160,21 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
 @router.post("/v1/chat/completions")
 async def chat_completions(request_body: ChatCompletionRequest, request: Request):
     """Handle chat completion requests (streaming and non-streaming)."""
+    # Each Infinity assistant supplies its own identity prompt. The profile ID
+    # is whitelisted before loading a file, so an HTTP header cannot select an
+    # arbitrary path. Keep the prompt in the request context so both direct
+    # engine and server-agent routes use the same assistant identity.
+    assistant_header = request.headers.get("X-Infinity-Assistant")
+    assistant_id = normalize_assistant_id(assistant_header)
+    # Preserve the legacy API contract when no Infinity assistant header is
+    # supplied; the server's normal system-prompt builder remains authoritative.
+    profile_prompt = load_assistant_prompt(assistant_id) if assistant_header else ""
+    if profile_prompt and request_body.messages:
+        request_body.messages = [
+            ChatMessage(role="system", content=profile_prompt),
+            *request_body.messages,
+        ]
+
     engine = request.app.state.engine
     agent = getattr(request.app.state, "agent", None)
     model = request_body.model
@@ -210,8 +227,6 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
                 )
                 # Rebuild after identity/context merging so downstream engine
                 # adapters always receive exactly one system message.
-                from ultron.server.models import ChatMessage
-
                 new_msgs = []
                 for msg in enriched:
                     new_msgs.append(

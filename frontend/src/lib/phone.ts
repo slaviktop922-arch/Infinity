@@ -12,6 +12,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { authHeaders, isTauri } from './api';
+import { accountStorageKey } from './account-storage';
 import { copyPcKeys, type Paid, type Provider } from './brain';
 import { parseTailnetAddress } from './qr';
 import { getLinkSecrets, LINK_SECRET_KEYS, saveLinkSecrets, useVault, type LinkSecrets } from './vault';
@@ -56,7 +57,7 @@ export const onPhone = (): boolean => isTauri() && /Android/i.test(navigator.use
 
 export function loadLink(): PhoneLink {
   try {
-    const raw = JSON.parse(localStorage.getItem(LINK) || '{}') as Partial<PhoneLink>;
+    const raw = JSON.parse(localStorage.getItem(accountStorageKey(LINK)) || '{}') as Partial<PhoneLink>;
     return useVault() ? { ...DEFAULTS, ...raw, ...getLinkSecrets() } : { ...DEFAULTS, ...raw };
   } catch {
     return DEFAULTS;
@@ -76,7 +77,7 @@ export function saveLink(l: PhoneLink): void {
     void saveLinkSecrets(secrets, publicPart, full);
     return;
   }
-  localStorage.setItem(LINK, JSON.stringify(full));
+  localStorage.setItem(accountStorageKey(LINK), JSON.stringify(full));
 }
 
 let synced = false;
@@ -113,7 +114,7 @@ export type HistoryEntry = { id: string; ts: number; role: 'user' | 'ultron'; te
 
 function readQueue(): HistoryEntry[] {
   try {
-    return JSON.parse(localStorage.getItem(QUEUE) || '[]');
+    return JSON.parse(localStorage.getItem(accountStorageKey(QUEUE)) || '[]');
   } catch {
     return [];
   }
@@ -134,7 +135,7 @@ async function postHistory(entries: HistoryEntry[], headers: Record<string, stri
 
 async function flushQueue(): Promise<void> {
   const q = readQueue();
-  if (q.length && (await postHistory(q, authHeaders()))) localStorage.removeItem(QUEUE);
+  if (q.length && (await postHistory(q, authHeaders()))) localStorage.removeItem(accountStorageKey(QUEUE));
 }
 
 /** Store one exchange in the shared history (or queue it until the PC is back). */
@@ -147,7 +148,7 @@ export async function logTurn(user: string, reply: string): Promise<void> {
     { id: id(), ts: ts + 0.001, role: 'ultron', text: reply, from },
   ];
   if (isSynced() && (await postHistory(entries, authHeaders()))) return;
-  if (onPhone()) localStorage.setItem(QUEUE, JSON.stringify([...readQueue(), ...entries].slice(-400)));
+  if (onPhone()) localStorage.setItem(accountStorageKey(QUEUE), JSON.stringify([...readQueue(), ...entries].slice(-400)));
 }
 
 export async function fetchHistory(limit = 30): Promise<HistoryEntry[]> {

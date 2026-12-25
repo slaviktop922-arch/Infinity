@@ -17,6 +17,7 @@ import type {
 import type { ManagedAgent } from './api';
 import { isEmbedOnlyModel } from './model-capabilities';
 import { serializeToolCallArguments } from './tool-call';
+import { accountStorageKey } from './account-storage';
 
 export interface CachedConnector {
   connector_id: string;
@@ -54,7 +55,7 @@ function generateId(): string {
 
 function loadConversations(): ConversationStore {
   try {
-    const raw = localStorage.getItem(CONVERSATIONS_KEY);
+    const raw = localStorage.getItem(accountStorageKey(CONVERSATIONS_KEY));
     if (!raw) return { version: 1, conversations: {}, activeId: null };
     const parsed = JSON.parse(raw);
     if (parsed.version === 1) {
@@ -72,7 +73,7 @@ function loadConversations(): ConversationStore {
       }
       if (repaired) {
         try {
-          localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(parsed));
+          localStorage.setItem(accountStorageKey(CONVERSATIONS_KEY), JSON.stringify(parsed));
         } catch {
           // Keep the repaired conversations usable in memory when storage is
           // read-only or full. A failed best-effort writeback must not make
@@ -88,12 +89,12 @@ function loadConversations(): ConversationStore {
 }
 
 function saveConversations(store: ConversationStore): void {
-  localStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(store));
+  localStorage.setItem(accountStorageKey(CONVERSATIONS_KEY), JSON.stringify(store));
 }
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-interface Settings {
+export interface Settings {
   theme: ThemeMode;
   apiUrl: string;
   // Local server API key (OPENJARVIS_API_KEY). Sent as a Bearer token on
@@ -132,7 +133,7 @@ function loadSettings(): Settings {
     timeZone: '',
   };
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = localStorage.getItem(accountStorageKey(SETTINGS_KEY));
     if (!raw) return defaults;
     return { ...defaults, ...JSON.parse(raw) };
   } catch {
@@ -141,7 +142,7 @@ function loadSettings(): Settings {
 }
 
 function saveSettings(settings: Settings): void {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  localStorage.setItem(accountStorageKey(SETTINGS_KEY), JSON.stringify(settings));
 }
 
 // ── Store ─────────────────────────────────────────────────────────────

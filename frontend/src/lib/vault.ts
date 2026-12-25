@@ -6,6 +6,7 @@
  * unchanged so existing flows and Vitest suites work without Tauri.
  */
 import { invoke } from '@tauri-apps/api/core';
+import { accountStorageKey } from './account-storage';
 
 export const LINK_STORAGE = 'ultron.phone';
 export const PC_KEYS_STORAGE = 'ultron.phone.pckeys';
@@ -84,7 +85,7 @@ export async function hydrateVault(): Promise<void> {
   let hasLegacyPcKeys = false;
 
   if (typeof localStorage !== 'undefined') {
-    legacyLinkRaw = safeParse<Record<string, unknown>>(localStorage.getItem(LINK_STORAGE));
+    legacyLinkRaw = safeParse<Record<string, unknown>>(localStorage.getItem(accountStorageKey(LINK_STORAGE)));
     for (const k of LINK_SECRET_KEYS) {
       const val = legacyLinkRaw[k];
       if (typeof val === 'string' && val) {
@@ -93,7 +94,7 @@ export async function hydrateVault(): Promise<void> {
       }
       delete legacyLinkRaw[k];
     }
-    const rawPc = localStorage.getItem(PC_KEYS_STORAGE);
+    const rawPc = localStorage.getItem(accountStorageKey(PC_KEYS_STORAGE));
     if (rawPc) {
       legacyPcKeys = safeParse<VaultPcKeys>(rawPc) as VaultPcKeys;
       hasLegacyPcKeys = true;
@@ -107,8 +108,8 @@ export async function hydrateVault(): Promise<void> {
     try {
       await persistVault();
       if (typeof localStorage !== 'undefined') {
-        if (hasLegacyLinkSecrets) localStorage.setItem(LINK_STORAGE, JSON.stringify(legacyLinkRaw));
-        if (hasLegacyPcKeys) localStorage.removeItem(PC_KEYS_STORAGE);
+        if (hasLegacyLinkSecrets) localStorage.setItem(accountStorageKey(LINK_STORAGE), JSON.stringify(legacyLinkRaw));
+        if (hasLegacyPcKeys) localStorage.removeItem(accountStorageKey(PC_KEYS_STORAGE));
       }
     } catch {
       // Keystore write failed: keep the legacy plain entries in localStorage and fall back to it.
@@ -120,7 +121,7 @@ export async function hydrateVault(): Promise<void> {
 export function getLinkSecrets(): LinkSecrets {
   if (useVault()) return { ...cache.linkSecrets };
   if (typeof localStorage === 'undefined') return {};
-  const parsed = safeParse<Record<string, unknown>>(localStorage.getItem(LINK_STORAGE));
+  const parsed = safeParse<Record<string, unknown>>(localStorage.getItem(accountStorageKey(LINK_STORAGE)));
   const out: LinkSecrets = {};
   for (const k of LINK_SECRET_KEYS) {
     const val = parsed[k];
@@ -135,42 +136,42 @@ export async function saveLinkSecrets(
   fullFallback?: Record<string, unknown>,
 ): Promise<void> {
   if (!useVault()) {
-    if (fullFallback && typeof localStorage !== 'undefined') localStorage.setItem(LINK_STORAGE, JSON.stringify(fullFallback));
+    if (fullFallback && typeof localStorage !== 'undefined') localStorage.setItem(accountStorageKey(LINK_STORAGE), JSON.stringify(fullFallback));
     return;
   }
   secretsTouched = true;
   cache.linkSecrets = { ...secrets };
   if (publicPart && typeof localStorage !== 'undefined') {
-    const existing = safeParse<Record<string, unknown>>(localStorage.getItem(LINK_STORAGE));
+    const existing = safeParse<Record<string, unknown>>(localStorage.getItem(accountStorageKey(LINK_STORAGE)));
     const legacy: Record<string, unknown> = {};
     for (const k of LINK_SECRET_KEYS) if (typeof existing[k] === 'string' && existing[k]) legacy[k] = existing[k];
     // Preserve any unmigrated plaintext secrets in localStorage until persistVault() resolves.
-    localStorage.setItem(LINK_STORAGE, JSON.stringify({ ...publicPart, ...legacy }));
+    localStorage.setItem(accountStorageKey(LINK_STORAGE), JSON.stringify({ ...publicPart, ...legacy }));
   }
   try {
     await persistVault();
-    if (publicPart && typeof localStorage !== 'undefined') localStorage.setItem(LINK_STORAGE, JSON.stringify(publicPart));
+    if (publicPart && typeof localStorage !== 'undefined') localStorage.setItem(accountStorageKey(LINK_STORAGE), JSON.stringify(publicPart));
   } catch {
     keystoreWritable = false;
-    if (fullFallback && typeof localStorage !== 'undefined') localStorage.setItem(LINK_STORAGE, JSON.stringify(fullFallback));
+    if (fullFallback && typeof localStorage !== 'undefined') localStorage.setItem(accountStorageKey(LINK_STORAGE), JSON.stringify(fullFallback));
   }
 }
 
 export function getPhonePairKey(): string {
   if (useVault()) return cache.linkSecrets.key || '';
   if (typeof localStorage === 'undefined') return '';
-  return safeParse<{ key?: string }>(localStorage.getItem(LINK_STORAGE)).key || '';
+  return safeParse<{ key?: string }>(localStorage.getItem(accountStorageKey(LINK_STORAGE))).key || '';
 }
 
 export function readVaultPcKeys(): VaultPcKeys {
   if (useVault()) return { ...cache.pcKeys };
   if (typeof localStorage === 'undefined') return {};
-  return safeParse<VaultPcKeys>(localStorage.getItem(PC_KEYS_STORAGE)) as VaultPcKeys;
+  return safeParse<VaultPcKeys>(localStorage.getItem(accountStorageKey(PC_KEYS_STORAGE))) as VaultPcKeys;
 }
 
 export async function writeVaultPcKeys(pc: VaultPcKeys): Promise<void> {
   if (!useVault()) {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(PC_KEYS_STORAGE, JSON.stringify(pc));
+    if (typeof localStorage !== 'undefined') localStorage.setItem(accountStorageKey(PC_KEYS_STORAGE), JSON.stringify(pc));
     return;
   }
   pcKeysTouched = true;
@@ -178,19 +179,19 @@ export async function writeVaultPcKeys(pc: VaultPcKeys): Promise<void> {
   try {
     await persistVault();
     try {
-      if (typeof localStorage !== 'undefined') localStorage.removeItem(PC_KEYS_STORAGE);
+      if (typeof localStorage !== 'undefined') localStorage.removeItem(accountStorageKey(PC_KEYS_STORAGE));
     } catch {
       /* ignore */
     }
   } catch {
     keystoreWritable = false;
-    if (typeof localStorage !== 'undefined') localStorage.setItem(PC_KEYS_STORAGE, JSON.stringify(pc));
+    if (typeof localStorage !== 'undefined') localStorage.setItem(accountStorageKey(PC_KEYS_STORAGE), JSON.stringify(pc));
   }
 }
 
 export async function clearVaultPcKeys(): Promise<void> {
   if (!useVault()) {
-    if (typeof localStorage !== 'undefined') localStorage.removeItem(PC_KEYS_STORAGE);
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(accountStorageKey(PC_KEYS_STORAGE));
     return;
   }
   pcKeysTouched = true;
@@ -201,7 +202,7 @@ export async function clearVaultPcKeys(): Promise<void> {
     keystoreWritable = false;
   } finally {
     try {
-      if (typeof localStorage !== 'undefined') localStorage.removeItem(PC_KEYS_STORAGE);
+      if (typeof localStorage !== 'undefined') localStorage.removeItem(accountStorageKey(PC_KEYS_STORAGE));
     } catch {
       /* ignore */
     }

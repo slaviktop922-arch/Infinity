@@ -1,10 +1,14 @@
 <div align="center">
 
-<img src="assets/ultron-banner.png" alt="Open Ultron: the glowing red neural orb next to the word ULTRON" width="820">
+<img src="assets/ultron-banner.png" alt="Ultron voice assistant neural orb" width="820">
 
-# Talk to your PC or your phone. It answers. Then it does the work.
+# INFINITY — Two minds. One system.
 
-### One free, open-source assistant for Windows and Android. Ask it anything out loud, or switch on **Pilot** and it uses the mouse or the touchscreen for you.
+### Two independent assistants in one project: Jarvis for thoughtful chat and planning, Ultron for voice-first help and its existing HUD/Pilot experience. Share the foundation, not the identity.
+
+**Jarvis and Ultron remain separate assistants.** Switching between them does not combine their personalities or conversation histories. The Android app keeps the existing Ultron-first interface while the combined desktop experience is developed.
+
+> **Integration status: early development.** The current branch establishes separate assistant profiles and chat routing. Jarvis-specific integrations and feature parity are still being migrated and tested; do not treat this first stage as a finished combined release.
 
 > 🎉 **New: Ultron is on your phone.** Ultron for Android 1.0.4 is out as a test version. **[Download the APK and see what's new](https://github.com/codeWithNitish01/OpenUltron/releases/tag/android-v1.0.4-test)**
 
@@ -21,7 +25,7 @@
 [![Android](https://img.shields.io/badge/Android-test%20version%201.0.4-3DDC84)](#on-your-phone-android)
 [![Price](https://img.shields.io/badge/price-%240-brightgreen)](#is-it-really-free)
 
-**[⚡ Get it](#get-it)** · [What you can say](#what-you-can-say) · [All features](#everything-it-does) · [PC + phone together](#pc-and-phone-together) · [vs. Skydive](#pilot-vs-openai-skydive) · [Privacy](#privacy)
+**[Infinity architecture](INFINITY.md)** · [Dual-assistant design](docs/architecture/infinity-dual-assistants.md) · [Render + Google sign-in setup](docs/INFINITY_RENDER_SETUP.md) · [Get it](#get-it) · [Ultron Pilot](#everything-it-does) · [Privacy](#privacy)
 
 </div>
 

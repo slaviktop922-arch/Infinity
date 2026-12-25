@@ -29,6 +29,110 @@ from ultron.server.routes import router
 from ultron.server.upload_router import router as upload_router
 
 logger = logging.getLogger(__name__)
+
+
+def _attach_youtube_tools_to_agent(agent) -> list[str]:
+    """Attach enabled YouTube tools to the live tool-calling agent.
+
+    ``jarvis serve`` normally supplies these tools during construction. This
+    application-level guard also covers alternate app factories and ensures
+    both the agent's advertised tool list and its actual ToolExecutor contain
+    the same instances. Existing executor security policy/limits are preserved.
+    """
+    try:
+        from ultron.plugins.youtube_agent import is_enabled
+
+        if not is_enabled():
+            return []
+
+        if agent is None:
+            logger.warning(
+                "YouTube Agent is enabled, but the server has no active agent"
+            )
+            return []
+
+        agent_tools = getattr(agent, "_tools", None)
+        executor = getattr(agent, "_executor", None)
+        executor_tools = getattr(executor, "_tools", None)
+        if not isinstance(agent_tools, list) or not isinstance(executor_tools, dict):
+            logger.warning(
+                "YouTube Agent is enabled, but agent %s does not expose a compatible "
+                "tool executor (agent_tools=%s, executor_tools=%s)",
+                getattr(agent, "agent_id", type(agent).__name__),
+                type(agent_tools).__name__,
+                type(executor_tools).__name__,
+            )
+            return []
+
+        from ultron.tools.youtube import (
+            YouTubeOpenVideoTool,
+            YouTubeSearchTool,
+            YouTubeVideoInfoTool,
+        )
+
+        expected = (
+            ("youtube_search", YouTubeSearchTool),
+            ("youtube_video_info", YouTubeVideoInfoTool),
+            ("youtube_open_video", YouTubeOpenVideoTool),
+        )
+        by_name = {}
+        for tool in agent_tools:
+            spec = getattr(tool, "spec", None)
+            name = getattr(spec, "name", None)
+            if name:
+                by_name[name] = tool
+        by_name.update(executor_tools)
+
+        for name, tool_cls in expected:
+            tool = by_name.get(name)
+            if tool is None:
+                tool = tool_cls()
+                by_name[name] = tool
+            if not any(
+                getattr(getattr(item, "spec", None), "name", None) == name
+                for item in agent_tools
+            ):
+                agent_tools.append(tool)
+            # ToolExecutor indexes its live dispatch table by ToolSpec.name.
+            # Updating it in place retains all existing policy and rate-limit
+            # objects instead of constructing an unguarded replacement.
+            executor_tools[name] = tool
+
+        missing = {name for name, _ in expected} - set(executor_tools)
+        if missing:
+            logger.error(
+                "YouTube Agent is enabled but could not attach tools: %s",
+                ", ".join(sorted(missing)),
+            )
+            return sorted(set(executor_tools))
+
+        instruction = (
+            "YouTube Agent instructions: When the user asks to find or search "
+            "YouTube videos, call youtube_search and return the actual results "
+            "with titles, channel names, and links. For a supplied YouTube URL, "
+            "call youtube_video_info. When asked to open or share a video, call "
+            "youtube_open_video."
+        )
+        current_prompt = getattr(agent, "_system_prompt", None)
+        if isinstance(current_prompt, str) and instruction not in current_prompt:
+            agent._system_prompt = (
+                current_prompt.rstrip() + "\n\n" + instruction
+            ).strip()
+
+        attached = sorted({name for name, _ in expected}.intersection(executor_tools))
+        logger.info(
+            "YouTube Agent runtime verification passed for %s: %s",
+            getattr(agent, "agent_id", type(agent).__name__),
+            ", ".join(attached),
+        )
+        return attached
+    except Exception:
+        logger.exception(
+            "Could not attach YouTube Agent tools to the live server agent"
+        )
+        return []
+
+
 _MANAGED_SHUTDOWN_GRACE_SECONDS = 0.25
 _MANAGED_SHUTDOWN_DRAIN_SECONDS = 10.0
 
@@ -246,11 +350,21 @@ def create_app(
         synchronize_runtime_cache=True,
     )
 
+    youtube_runtime_tools = _attach_youtube_tools_to_agent(agent)
+
     app = FastAPI(
-        title="Ultron API",
-        description="OpenAI-compatible API server for Ultron",
-        version="0.1.0",
+        title="Infinity API",
+        description="Two independent assistants, Jarvis and Ultron",
+        version="0.2.0",
     )
+
+    from fastapi.responses import JSONResponse
+
+    from ultron.server.tenant_services import TenantContextRequiredError
+
+    @app.exception_handler(TenantContextRequiredError)
+    async def tenant_context_required_handler(request, exc):
+        return JSONResponse({"detail": "Google sign-in required"}, status_code=401)
 
     from fastapi.middleware.cors import CORSMiddleware
 
@@ -278,6 +392,8 @@ def create_app(
             "tauri://localhost",
             "http://tauri.localhost",
             "https://tauri.localhost",
+            # Tauri Android WebView origin for cross-origin Google sessions.
+            "https://appassets.androidplatform.net",
         ]
     # Defense in depth: a literal "*" with credentials is unsafe. Refuse it.
     _origins = [o for o in _origins if o != "*"]
@@ -285,6 +401,13 @@ def create_app(
     app.state.engine = engine
     app.state.model = model
     app.state.agent = agent
+    app.state.youtube_agent_runtime_tools = list(youtube_runtime_tools)
+    try:
+        from ultron.plugins.youtube_agent import is_enabled
+
+        app.state.youtube_agent_enabled_at_startup = is_enabled()
+    except Exception:
+        app.state.youtube_agent_enabled_at_startup = False
     app.state.bus = bus
     app.state.engine_name = engine_name
     app.state.agent_name = agent_name or (
@@ -293,11 +416,50 @@ def create_app(
     app.state.channel_bridge = channel_bridge
     app.state.config = config
     app.state._memory_backend_lock = threading.Lock()
-    app.state.memory_backend = memory_backend
+
+    from ultron.server.auth_sessions import google_auth_enabled
+    from ultron.server.tenant_services import (
+        TenantScopedAgentManager,
+        TenantScopedMemoryBackend,
+        TenantScopedMemoryService,
+    )
+
+    multiuser_enabled = google_auth_enabled(api_key)
+    app.state.multiuser_enabled = multiuser_enabled
+    if multiuser_enabled:
+        channel_bridge = None
+        webhook_config = None
+        mcp_tools = []
+        mcp_clients = []
+        app.state.channel_bridge = None
+    if multiuser_enabled and agent_scheduler is not None:
+        raise ValueError(
+            "The shared agent scheduler cannot run with multi-user authentication"
+        )
+
+    app.state.memory_backend = (
+        TenantScopedMemoryBackend(memory_backend, config, require_tenant=True)
+        if multiuser_enabled
+        else memory_backend
+    )
     app.state._owns_memory_backend = bool(own_memory_backend)
-    app.state.memory_service = memory_service
+    app.state.memory_service = (
+        TenantScopedMemoryService(
+            memory_service, config, engine, model, require_tenant=True
+        )
+        if multiuser_enabled
+        else memory_service
+    )
     app.state.speech_backend = speech_backend
-    app.state.agent_manager = agent_manager
+    if multiuser_enabled:
+        if config is not None and getattr(config.agent_manager, "enabled", False):
+            app.state.agent_manager = TenantScopedAgentManager(
+                agent_manager, require_tenant=True
+            )
+        else:
+            app.state.agent_manager = None
+    else:
+        app.state.agent_manager = agent_manager
     app.state.agent_scheduler = agent_scheduler
     # Security primitives for the managed-agent HTTP/SSE routes
     # (agent_manager_routes.py). Previously never passed here at all, so
@@ -433,13 +595,23 @@ def create_app(
     # collector the single writer is what makes the dual code path safe; only
     # the telemetry store is bus-subscribed (see system/builder.py).
     app.state.trace_store = None
+    app.state.tenant_trace_stores = {}
+    app.state.tenant_trace_store_lock = threading.Lock()
     try:
         from ultron.core.config import load_config
-        from ultron.traces.store import TraceStore
 
         cfg = config if config is not None else load_config()
         if cfg.traces.enabled:
-            app.state.trace_store = TraceStore(db_path=cfg.traces.db_path)
+            if multiuser_enabled:
+                from ultron.server.tenant_services import TenantScopedTraceStore
+
+                app.state.trace_store = TenantScopedTraceStore(
+                    None, cfg, require_tenant=True
+                )
+            else:
+                from ultron.traces.store import TraceStore
+
+                app.state.trace_store = TraceStore(db_path=cfg.traces.db_path)
     except Exception:
         pass  # traces are optional; don't block server startup
 
@@ -461,6 +633,43 @@ def create_app(
     @app.on_event("shutdown")
     async def _shutdown_analytics() -> None:
         stop_analytics(app)
+        for store in app.state.tenant_trace_stores.values():
+            try:
+                store.close()
+            except Exception:
+                logger.warning("Tenant trace store shutdown failed", exc_info=True)
+        trace_store = getattr(app.state, "trace_store", None)
+        close_tenant_stores = getattr(trace_store, "close_tenant_stores", None)
+        if callable(close_tenant_stores):
+            try:
+                close_tenant_stores()
+            except Exception:
+                logger.warning("Tenant trace store shutdown failed", exc_info=True)
+        manager = getattr(app.state, "agent_manager", None)
+        close_tenant_managers = getattr(manager, "close_tenant_managers", None)
+        if callable(close_tenant_managers):
+            try:
+                close_tenant_managers()
+            except Exception:
+                logger.warning("Tenant agent manager shutdown failed", exc_info=True)
+        memory_service_state = getattr(app.state, "memory_service", None)
+        close_tenant_services = getattr(
+            memory_service_state, "close_tenant_services", None
+        )
+        if callable(close_tenant_services):
+            try:
+                close_tenant_services()
+            except Exception:
+                logger.warning("Tenant memory service shutdown failed", exc_info=True)
+        memory_backend_state = getattr(app.state, "memory_backend", None)
+        close_tenant_backends = getattr(
+            memory_backend_state, "close_tenant_backends", None
+        )
+        if callable(close_tenant_backends):
+            try:
+                close_tenant_backends()
+            except Exception:
+                logger.warning("Tenant memory backend shutdown failed", exc_info=True)
 
     # Stop the background memory service cleanly when the server shuts down.
     if memory_service is not None:
@@ -474,6 +683,11 @@ def create_app(
                 except Exception:
                     pass
 
+    from ultron.server.google_auth_router import create_google_auth_router
+    from ultron.server.sync_router import create_sync_router
+
+    app.include_router(create_google_auth_router(api_key))
+    app.include_router(create_sync_router())
     app.include_router(router)
     app.include_router(dashboard_router)
     app.include_router(comparison_router)
@@ -482,14 +696,20 @@ def create_app(
     app.include_router(upload_router)
     app.include_router(research_router)
     app.include_router(analytics_router)
-    from ultron import ultron_voice
     from ultron.server import app_tracker, assistant_tools
     from ultron.server.ultron_brain import ultron_router
 
     app.include_router(ultron_router)
-    ultron_voice.warm()  # first spoken reply otherwise waits on scipy's import
-    app_tracker.start()  # Windows app-usage sampler (app names only, local DB)
-    assistant_tools.start()  # reminders + daily morning brief
+    if not multiuser_enabled:
+        # Local TTS dependencies are optional and are not installed on the
+        # shared web service. Keep voice warm-up in the local deployment only.
+        from ultron import ultron_voice
+
+        ultron_voice.warm()
+        # Local app-usage sampling is disabled on a shared public server.
+        app_tracker.start()
+        # Start local reminders and the daily morning brief.
+        assistant_tools.start()
     include_all_routes(app)
 
     # Restore SendBlue channel bindings from database on startup
@@ -514,8 +734,10 @@ def create_app(
     if api_key:
         try:
             from ultron.server.auth_middleware import AuthMiddleware
+            from ultron.server.tenant_middleware import TenantContextMiddleware
 
             app.add_middleware(AuthMiddleware, api_key=api_key)
+            app.add_middleware(TenantContextMiddleware, api_key=api_key)
         except Exception as exc:
             logger.debug("Auth middleware init skipped: %s", exc)
 
