@@ -63,8 +63,8 @@ jobs:
         run: npm ci
 
       - name: Generate Infinity Android app icons
-        working-directory: frontend
-        run: npx tauri icon ../assets/infinity-icon.svg --output ../android/src-tauri/icons
+        working-directory: android
+        run: ../frontend/node_modules/.bin/tauri icon ../assets/infinity-icon.svg --output src-tauri/icons
 
       - name: Build frontend
         working-directory: frontend
