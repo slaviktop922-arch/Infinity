@@ -35,10 +35,10 @@ function applyTheme() {
   } catch { /* use system default */ }
 }
 
-function activateAccount(subject: string | null): void {
+function activateAccount(subject: string | null, email?: string | null): void {
   // Resolve device-level connection details before changing the account namespace.
   const apiUrl = getConfiguredApiBase() || getBase();
-  setActiveAccount(subject);
+  setActiveAccount(subject, email);
   if (!subject || !apiUrl) return;
 
   try {
@@ -165,6 +165,7 @@ async function bootstrap(): Promise<void> {
         enabled?: boolean;
         authenticated?: boolean;
         subject?: string | null;
+        email?: string | null;
       };
       if (session.enabled) {
         if (!session.authenticated || !session.subject) {
@@ -174,7 +175,7 @@ async function bootstrap(): Promise<void> {
         }
         const nextSubject = session.subject;
         const changed = renderedSubject !== undefined && renderedSubject !== nextSubject;
-        activateAccount(nextSubject);
+        activateAccount(nextSubject, session.email);
         if (changed && appRendered) {
           window.location.reload();
           return;
