@@ -70,19 +70,19 @@ const getSettingsApiUrl = (): string => {
       if (!raw) continue;
       const parsed = JSON.parse(raw);
       if (typeof parsed.apiUrl === 'string' && parsed.apiUrl.trim()) {
-        return parsed.apiUrl.replace(/\\/+$/, '');
+        return parsed.apiUrl.replace(/\/+$/, '');
       }
     }
   } catch {}
   try {
-    return localStorage.getItem(INFINITY_SERVER_URL_KEY)?.trim().replace(/\\/+$/, '') || '';
+    return localStorage.getItem(INFINITY_SERVER_URL_KEY)?.trim().replace(/\/+$/, '') || '';
   } catch {
     return '';
   }
 };
 
 export function setConfiguredApiBase(value: string): void {
-  const normalized = value.trim().replace(/\\/+$/, '');
+  const normalized = value.trim().replace(/\/+$/, '');
   if (!normalized) {
     localStorage.removeItem(INFINITY_SERVER_URL_KEY);
     return;
