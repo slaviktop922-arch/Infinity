@@ -19,6 +19,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useAppStore, type ThemeMode } from '../lib/store';
+import { useNavigate } from 'react-router';
 import { authHeaders } from '../lib/api';
 import { deviceTimeZone, listTimeZones, resolveTimeZone, utcOffsetLabel } from '../lib/timezone';
 import {
@@ -291,6 +292,7 @@ const themeOptions: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
 ];
 
 export function SettingsPage() {
+  const navigate = useNavigate();
   const settings = useAppStore((s) => s.settings);
   const timeZones = useMemo(listTimeZones, []);
   const updateSettings = useAppStore((s) => s.updateSettings);
@@ -497,6 +499,13 @@ export function SettingsPage() {
         </header>
 
         <div className="flex flex-col gap-4">
+          <Section title="Assistant">
+            <SettingRow label="Current assistant: Jarvis" description="Jarvis and Ultron keep separate conversations and model preferences.">
+              <button type="button" onClick={() => navigate('/ultron')} className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer" style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}>
+                Go to Ultron
+              </button>
+            </SettingRow>
+          </Section>
           {/* Appearance */}
           <Section title="Appearance">
             <SettingRow label="Ultron's look" description="The orb, or the humanoid 3D hologram (Sentinel mode). Shown in the Ultron window. You can also just say “change to humanoid” or “back to the orb”.">
