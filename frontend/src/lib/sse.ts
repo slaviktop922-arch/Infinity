@@ -1,6 +1,7 @@
 import type { ResearchEvent, SSEEvent } from '../types';
 import { getBase, authHeaders } from './api';
 import { timeZoneHeaders } from './timezone';
+import { getActiveAssistant } from './assistant-profile';
 
 export interface ChatRequest {
   model: string;
@@ -17,7 +18,7 @@ export async function* streamChat(
   const base = getBase();
   const response = await fetch(`${base}/v1/chat/completions`, {
     method: 'POST',
-    headers: authHeaders({ 'Content-Type': 'application/json', ...timeZoneHeaders() }),
+    headers: { ...authHeaders({ 'Content-Type': 'application/json', ...timeZoneHeaders() }), 'X-Infinity-Assistant': getActiveAssistant() },
     body: JSON.stringify(request),
     signal,
   });
