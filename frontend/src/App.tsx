@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef, useLayoutEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router';
 import { Layout } from './components/Layout';
+import { GoogleLoginScreen } from './components/GoogleLoginScreen';
 import { ChatPage } from './pages/ChatPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -14,8 +15,9 @@ import { SetupScreen } from './components/SetupScreen';
 import { Toaster } from './components/ui/sonner';
 import { useAppStore } from './lib/store';
 import { setActiveAssistant } from './lib/assistant-profile';
+import { setActiveAccount } from './lib/account-storage';
 import { startCrossDeviceSync } from './lib/sync';
-import { fetchModels, fetchServerInfo, fetchSavings, submitSavings, isTauri } from './lib/api';
+import { apiFetch, fetchModels, fetchServerInfo, fetchSavings, signOutInfinity, submitSavings, isTauri } from './lib/api';
 import { OptInModal } from './components/OptInModal';
 import { UpdateChecker } from './components/Desktop/UpdateChecker';
 import { track, hashId } from './lib/analytics';
@@ -23,17 +25,64 @@ import { offerAnalyticsChoice } from './lib/analytics-invitation';
 
 export default function App() {
   const location = useLocation();
+  const [authReady, setAuthReady] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [authAuthenticated, setAuthAuthenticated] = useState(false);
+  const [authEmail, setAuthEmail] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const refreshInfinityAuth = useCallback(async () => {
+    try {
+      const response = await apiFetch('/api/auth/session', {
+        cache: 'no-store',
+      });
+      if (!response.ok) throw new Error(`Sign-in check failed (${response.status})`);
+      const session = await response.json() as {
+        enabled?: boolean;
+        authenticated?: boolean;
+        email?: string | null;
+        subject?: string | null;
+      };
+      const required = session.enabled === true;
+      const authenticated = required && session.authenticated === true && !!session.subject;
+      if (authenticated && session.subject) {
+        setActiveAccount(session.subject, session.email ?? null);
+      } else if (required) {
+        setActiveAccount(null);
+      }
+      setAuthRequired(required);
+      setAuthAuthenticated(authenticated);
+      setAuthEmail(authenticated ? session.email ?? null : null);
+      setAuthError(null);
+      setAuthReady(true);
+    } catch (error) {
+      // Fail closed if the hosted auth endpoint cannot be verified.
+      setAuthRequired(true);
+      setAuthAuthenticated(false);
+      setAuthEmail(null);
+      setAuthError(error instanceof Error ? error.message : 'Could not verify Infinity sign-in');
+      setAuthReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isTauri()) {
+      setAuthReady(true);
+      return;
+    }
+    void refreshInfinityAuth();
+  }, [refreshInfinityAuth]);
   useLayoutEffect(() => {
     setActiveAssistant(location.pathname.startsWith('/ultron') ? 'ultron' : 'jarvis');
   }, [location.pathname]);
   useEffect(() => {
-    if (location.pathname.startsWith('/ultron')) return;
+    if (!authReady || (authRequired && !authAuthenticated) || location.pathname.startsWith('/ultron')) return;
     let stop: (() => void) | undefined;
     void startCrossDeviceSync().then((cleanup) => { stop = cleanup; }).catch((error) => {
       console.warn('Infinity cross-device sync is unavailable:', error);
     });
     return () => stop?.();
-  }, [location.pathname]);
+  }, [authReady, authRequired, authAuthenticated, location.pathname]);
   const [setupDone, setSetupDone] = useState(!isTauri());
   const handleSetupReady = useCallback(() => {
     setSetupDone(true);
@@ -199,6 +248,19 @@ export default function App() {
   }, [commandPaletteOpen, setCommandPaletteOpen, toggleSystemPanel]);
 
 
+  if (!authReady) {
+    return <GoogleLoginScreen message="Checking Infinity account…" onRetry={() => void refreshInfinityAuth()} />;
+  }
+  if (authRequired && !authAuthenticated) {
+    return (
+      <GoogleLoginScreen
+        message={authError ?? undefined}
+        showLogin={!authError}
+        onRetry={() => void refreshInfinityAuth()}
+      />
+    );
+  }
+
   if (!setupDone) {
     return <SetupScreen onReady={handleSetupReady} />;
   }
@@ -219,6 +281,29 @@ export default function App() {
         {/* Full-screen, outside the sidebar layout. */}
         <Route path="ultron" element={<UltronPage />} />
       </Routes>
+      {authRequired && authAuthenticated && (
+        <div
+          className="fixed right-3 top-3 z-[100] flex max-w-[calc(100vw-24px)] items-center gap-2 rounded-xl px-3 py-2 text-xs shadow-lg"
+          style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+        >
+          <span className="max-w-[42vw] truncate">{authEmail ?? 'Infinity account'}</span>
+          <button
+            type="button"
+            className="rounded-lg px-2 py-1 font-medium"
+            style={{ background: 'var(--color-bg-tertiary)' }}
+            onClick={() => {
+              void signOutInfinity().then(() => {
+                setAuthAuthenticated(false);
+                setAuthEmail(null);
+              }).catch((error) => {
+                setAuthError(error instanceof Error ? error.message : 'Sign-out failed');
+              });
+            }}
+          >
+            Sign out
+          </button>
+        </div>
+      )}
       <Toaster position="bottom-right" />
       {commandPaletteOpen && <CommandPalette />}
       {optInModalOpen && (
