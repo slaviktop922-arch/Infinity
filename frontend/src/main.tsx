@@ -5,11 +5,16 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GoogleLoginScreen } from './components/GoogleLoginScreen';
-import App from './App';
-import { UltronPage } from './pages/UltronPage';
 import { accountStorageKey, setActiveAccount } from './lib/account-storage';
 import { setActiveAssistant } from './lib/assistant-profile';
-import { apiFetch, getApiKey, getBase, initApiBase, isTauri } from './lib/api';
+import {
+  apiFetch,
+  getApiKey,
+  getBase,
+  getConfiguredApiBase,
+  initApiBase,
+  isTauri,
+} from './lib/api';
 import { onPhone } from './lib/phone';
 import { initAnalytics } from './lib/analytics';
 import './index.css';
@@ -17,23 +22,22 @@ import './index.css';
 const root = createRoot(document.getElementById('root')!);
 const isAndroidApp = isTauri() && onPhone();
 const ANDROID_HANDOFF_KEY = 'infinity-google-handoff';
+let appRendered = false;
+let renderedSubject: string | null | undefined;
 
 function applyTheme() {
   try {
     const raw = localStorage.getItem(accountStorageKey('openjarvis-settings'));
     const settings = raw ? JSON.parse(raw) : {};
     const theme = settings.theme || (isAndroidApp ? 'dark' : 'system');
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-      document.documentElement.classList.remove('light');
-    } else if (theme === 'light') {
-      document.documentElement.classList.add('light');
-      document.documentElement.classList.remove('dark');
-    }
+    document.documentElement.classList.remove('dark', 'light');
+    if (theme === 'dark') document.documentElement.classList.add('dark');
+    else if (theme === 'light') document.documentElement.classList.add('light');
   } catch { /* use system default */ }
 }
 
 function activateAccount(subject: string | null): void {
+  // Resolve device-level connection details before changing the account namespace.
   const apiUrl = getBase();
   const apiKey = getApiKey();
   setActiveAccount(subject);
@@ -81,9 +85,7 @@ async function exchangeAndroidGoogleCode(): Promise<void> {
     credentials: 'include',
     cache: 'no-store',
   });
-  if (!response.ok) {
-    throw new Error(`Google sign-in handoff failed (${response.status})`);
-  }
+  if (!response.ok) throw new Error(`Google sign-in handoff failed (${response.status})`);
   sessionStorage.removeItem(ANDROID_HANDOFF_KEY);
 }
 
@@ -92,6 +94,16 @@ function renderLogin(message: string | undefined, onRetry: () => void): void {
   const loginUrl = isAndroidApp
     ? (base ? `${base}/api/auth/google/start?client=android` : undefined)
     : '/api/auth/google/start';
+  const onLogin = isAndroidApp && loginUrl
+    ? () => {
+        void import('@tauri-apps/api/core').then(({ invoke }) =>
+          invoke('plugin:infinityauth|openGoogleLogin', { url: loginUrl }),
+        ).catch((error) => {
+          console.error('Could not open Google sign-in in the system browser:', error);
+        });
+      }
+    : undefined;
+
   root.render(
     <StrictMode>
       <ErrorBoundary>
@@ -101,6 +113,7 @@ function renderLogin(message: string | undefined, onRetry: () => void): void {
             : undefined)}
           showLogin={Boolean(loginUrl)}
           loginUrl={loginUrl}
+          onLogin={onLogin}
           onRetry={onRetry}
         />
       </ErrorBoundary>
@@ -108,9 +121,40 @@ function renderLogin(message: string | undefined, onRetry: () => void): void {
   );
 }
 
+async function renderApplication(subject: string | null): Promise<void> {
+  applyTheme();
+  void initAnalytics();
+  const [{ default: App }, { UltronPage }] = await Promise.all([
+    import('./App'),
+    import('./pages/UltronPage'),
+  ]);
+
+  root.render(
+    <StrictMode>
+      <ErrorBoundary>
+        <BrowserRouter>
+          {/* Android keeps its existing Ultron HUD; Jarvis chat remains web/desktop only. */}
+          {isAndroidApp ? <UltronPage /> : <App />}
+        </BrowserRouter>
+      </ErrorBoundary>
+    </StrictMode>,
+  );
+  appRendered = true;
+  renderedSubject = subject;
+}
+
 async function bootstrap(): Promise<void> {
   await initApiBase();
   setActiveAssistant(isAndroidApp || window.location.pathname.startsWith('/ultron') ? 'ultron' : 'jarvis');
+
+  // The standalone Android HUD has its own local/paired-PC setup. Do not block
+  // that existing flow on a localhost API fallback when no Infinity server URL
+  // has been configured on the phone.
+  if (isAndroidApp && !getConfiguredApiBase()) {
+    activateAccount(null);
+    await renderApplication(null);
+    return;
+  }
 
   try {
     if (isAndroidApp) await exchangeAndroidGoogleCode();
@@ -118,11 +162,11 @@ async function bootstrap(): Promise<void> {
       credentials: 'include',
       cache: 'no-store',
     });
+
     if (response.ok) {
       const session = await response.json() as {
         enabled?: boolean;
         authenticated?: boolean;
-        email?: string | null;
         subject?: string | null;
       };
       if (session.enabled) {
@@ -131,47 +175,45 @@ async function bootstrap(): Promise<void> {
           renderLogin(undefined, () => { void bootstrap(); });
           return;
         }
-        activateAccount(session.subject);
-      } else {
-        activateAccount(null);
+        const nextSubject = session.subject;
+        const changed = renderedSubject !== undefined && renderedSubject !== nextSubject;
+        activateAccount(nextSubject);
+        if (changed && appRendered) {
+          window.location.reload();
+          return;
+        }
+        await renderApplication(nextSubject);
+        return;
       }
-    } else if (response.status === 401) {
+      activateAccount(null);
+      await renderApplication(null);
+      return;
+    }
+
+    if (response.status === 401) {
+      activateAccount(null);
       renderLogin('Google sign-in is required to continue.', () => { void bootstrap(); });
       return;
-    } else {
-      activateAccount(null);
     }
+    throw new Error(`Authentication check failed (${response.status})`);
   } catch (error) {
-    // Local desktop/phone installations can run without the hosted multi-user
-    // service. Do not block the existing Ultron HUD when no remote server is set.
-    console.warn('Infinity account check failed; continuing in local mode:', error);
-    if (isAndroidApp && getBase()) {
-      renderLogin('Could not verify the Google session. Check the server connection and retry.', () => {
-        void bootstrap();
-      });
+    console.warn('Infinity account check failed:', error);
+    if (isAndroidApp) {
+      // The user's local Ultron mode remains available even when the hosted
+      // Infinity server is down or temporarily unreachable.
+      activateAccount(null);
+      await renderApplication(null);
       return;
     }
+    // Local desktop/dev deployments may not have the hosted Google service.
     activateAccount(null);
+    await renderApplication(null);
   }
-
-  applyTheme();
-  void initAnalytics();
-
-  root.render(
-    <StrictMode>
-      <ErrorBoundary>
-        <BrowserRouter>
-          {/* Android keeps the existing Ultron HUD; Jarvis chat remains desktop/web only. */}
-          {isAndroidApp ? <UltronPage /> : <App />}
-        </BrowserRouter>
-      </ErrorBoundary>
-    </StrictMode>,
-  );
 }
 
 if (isAndroidApp) {
   window.addEventListener('focus', () => {
-    void bootstrap();
+    if (getConfiguredApiBase()) void bootstrap();
   });
 }
 
