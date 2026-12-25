@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getLearningFeedback, isLearningEnabled, recordLearningFeedback, setLearningEnabled } from './assistant-learning';
+import { getLearningFeedback, isLearningEnabled, recordLearningCorrection, recordLearningFeedback, setLearningEnabled } from './assistant-learning';
 
 const values = new Map<string, string>();
 const storage = {
