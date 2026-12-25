@@ -25,8 +25,8 @@ services:
         value: "true"
       # Create an OAuth 2.0 Client ID of type "Web application".
       # Authorized redirect URI:
-      # https://infinity-gemini.onrender.com/api/auth/google/callback
-      # If Render assigns a different public URL, use that exact URL instead.
+      # https://<your-infinity-service>.onrender.com/api/auth/google/callback
+      # Replace the placeholder with the exact public Render URL after service creation.
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET
@@ -36,6 +36,6 @@ services:
       # Add your Google AI Studio API key in Render during Blueprint setup.
       - key: GEMINI_API_KEY
         sync: false
-      # Mount a paid Render persistent disk at this exact path for durable sync.
+      # Runtime data root. On Render Free this filesystem is ephemeral; add a persistent disk or move sync storage to managed PostgreSQL before relying on long-term cross-device sync.
       - key: OPENJARVIS_HOME
         value: /home/openjarvis/.openjarvis
