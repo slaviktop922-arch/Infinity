@@ -70,11 +70,6 @@ jobs:
         working-directory: frontend
         run: npm run build:tauri
 
-      - name: Disable Pilot for Lite APK
-        run: |
-          chmod +x ./disable-pilot.sh
-          ./disable-pilot.sh
-
       - name: Build Android APK
         working-directory: android
         run: |
