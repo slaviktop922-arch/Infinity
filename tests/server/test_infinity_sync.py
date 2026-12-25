@@ -1,5 +1,7 @@
 """Cross-account and cross-assistant tests for Infinity sync storage."""
 
+# ruff: noqa: E402, I001
+
 from __future__ import annotations
 
 import pytest
