@@ -38,7 +38,7 @@ Google sign-in is enabled only when the feature flag, API key, client ID, client
 
 ## Data persistence is required for sync
 
-The service can start on Render's free plan, but free web-service storage is ephemeral. The SQLite sync database and user memory stored under `OPENJARVIS_HOME` can disappear when a free instance spins down or is redeployed. That is not suitable for durable cross-device sync.
+The service can start on Render's free plan, but free web-service storage is ephemeral. The SQLite sync database and user memory stored under `OPENJARVIS_HOME` can be lost when a free instance spins down or is redeployed. That is not suitable for durable cross-device sync.
 
 For persistent data, use a Render plan that supports a persistent disk and mount it at exactly:
 
