@@ -9,6 +9,7 @@ export interface LearningFeedback {
   prompt: string;
   answer: string;
   rating: AnswerRating;
+  correction?: string;
   createdAt: number;
 }
 
@@ -71,4 +72,17 @@ export function recordLearningFeedback(input: {
 
 export function clearLearningFeedback(assistant: AssistantId): void {
   try { localStorage.removeItem(recordsKey(assistant)); } catch {}
+}
+
+/** Store a user-written correction as a separate learning example for one assistant. */
+export function recordLearningCorrection(input: { messageId: string; prompt: string; answer: string; correction: string; assistant?: AssistantId }): boolean {
+  const assistant = input.assistant ?? getActiveAssistant();
+  const correction = input.correction.trim().slice(0, 6000);
+  if (!correction || !isLearningEnabled(assistant)) return false;
+  try {
+    const current = getLearningFeedback(assistant).filter((item) => item.messageId !== input.messageId);
+    current.push({ id: `${assistant}:${input.messageId}`, messageId: input.messageId, assistant, prompt: input.prompt.slice(0, MAX_PROMPT), answer: input.answer.slice(0, MAX_ANSWER), rating: 'not_helpful', correction, createdAt: Date.now() });
+    localStorage.setItem(recordsKey(assistant), JSON.stringify(current.slice(-MAX_RECORDS)));
+    return true;
+  } catch { return false; }
 }
