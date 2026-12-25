@@ -12,7 +12,11 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from ultron.core.paths import assistant_context, tenant_context
-from ultron.server.auth_sessions import SESSION_COOKIE, google_auth_enabled, verify_session
+from ultron.server.auth_sessions import (
+    SESSION_COOKIE,
+    google_auth_enabled,
+    verify_session,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -64,14 +68,20 @@ class AuthMiddleware(BaseHTTPMiddleware):
         )
         if self._api_key and self._requires_auth(request.url.path):
             if google_enabled:
-                if identity is None and self._requires_google_session(request.url.path):
-                    return JSONResponse({"detail": "Google sign-in required"}, status_code=401)
+                if identity is None and self._requires_google_session(
+                    request.url.path
+                ):
+                    return JSONResponse(
+                        {"detail": "Google sign-in required"}, status_code=401
+                    )
             elif not api_key_valid:
                 detail = "Invalid API key" if auth else "Missing Authorization header"
                 return JSONResponse({"detail": detail}, status_code=401)
 
         request.state.user_id = identity["sub"] if identity else None
-        request.state.user_email = identity["email"] if identity else None
+        request.state.user_email = (
+            identity["email"] if identity else None
+        )
         with tenant_context(identity["sub"] if identity else None):
             with assistant_context(request.headers.get("X-Infinity-Assistant", "jarvis")):
                 return await call_next(request)
