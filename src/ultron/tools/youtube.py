@@ -16,8 +16,7 @@ from ultron.tools._stubs import BaseTool, ToolSpec
 _BASE = "https://www.youtube.com"
 _HEADERS = {
     "User-Agent": (
-        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-        "Chrome/120 Safari/537.36"
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
     )
 }
 
@@ -48,11 +47,7 @@ def _video_id(value: str) -> str | None:
                 )
         else:
             return None
-        return (
-            candidate
-            if re.fullmatch(r"[A-Za-z0-9_-]{11}", candidate)
-            else None
-        )
+        return candidate if re.fullmatch(r"[A-Za-z0-9_-]{11}", candidate) else None
     except Exception:
         return None
 
@@ -98,9 +93,7 @@ def _text(value: Any) -> str:
         runs = value.get("runs")
         if isinstance(runs, list):
             return "".join(
-                str(item.get("text", ""))
-                for item in runs
-                if isinstance(item, dict)
+                str(item.get("text", "")) for item in runs if isinstance(item, dict)
             )
     return ""
 
@@ -215,10 +208,7 @@ class YouTubeSearchTool(BaseTool):
                 )
             return ToolResult(
                 tool_name=self.tool_id,
-                content=(
-                    f"Результаты поиска YouTube: {query}\n\n"
-                    + "\n\n".join(results)
-                ),
+                content=f"Результаты поиска YouTube: {query}\n\n" + "\n\n".join(results),
                 metadata={"query": query, "count": len(results)},
             )
         except httpx.HTTPError as exc:
