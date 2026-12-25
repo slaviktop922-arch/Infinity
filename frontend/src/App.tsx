@@ -16,6 +16,7 @@ import { Toaster } from './components/ui/sonner';
 import { useAppStore } from './lib/store';
 import { completeInitialAssistantChoice, getActiveAssistant, getAssistantModelPreference, hasCompletedAssistantChoice, setActiveAssistant, type AssistantId } from './lib/assistant-profile';
 import { AssistantFirstRun } from './components/AssistantFirstRun';
+import { AssistantLoading } from './components/AssistantLoading';
 import { setActiveAccount } from './lib/account-storage';
 import { startCrossDeviceSync } from './lib/sync';
 import { apiFetch, fetchModels, fetchServerInfo, fetchSavings, signOutInfinity, submitSavings, isTauri } from './lib/api';
@@ -29,6 +30,7 @@ export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const [assistantChoiceDone, setAssistantChoiceDone] = useState(hasCompletedAssistantChoice);
+  const [loadingAssistant, setLoadingAssistant] = useState<AssistantId | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
   const [authAuthenticated, setAuthAuthenticated] = useState(false);
@@ -95,6 +97,18 @@ export default function App() {
       app.setSelectedModel(fallback);
     }
   }, [location.pathname, navigate]);
+
+  useEffect(() => {
+    if (!assistantChoiceDone) return;
+    if (location.pathname !== '/' && location.pathname !== '/ultron') {
+      setLoadingAssistant(null);
+      return;
+    }
+    const assistant: AssistantId = location.pathname === '/ultron' ? 'ultron' : 'jarvis';
+    setLoadingAssistant(assistant);
+    const timer = window.setTimeout(() => setLoadingAssistant(null), 1100);
+    return () => window.clearTimeout(timer);
+  }, [assistantChoiceDone, location.pathname]);
   useEffect(() => {
     if (!authReady || (authRequired && !authAuthenticated) || location.pathname.startsWith('/ultron')) return;
     let stop: (() => void) | undefined;
@@ -300,6 +314,7 @@ export default function App() {
   return (
     <>
       <UpdateChecker />
+      {loadingAssistant && <AssistantLoading assistant={loadingAssistant} />}
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<ChatPage />} />
