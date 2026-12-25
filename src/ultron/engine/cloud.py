@@ -90,6 +90,10 @@ _ANTHROPIC_MODELS = [
     "claude-sonnet-4-6",
     "claude-haiku-4-5",
     "claude-haiku-4-5-20251001",
+    "claude-haiku-5-5",
+    "claude-sonnet-5-6",
+    "claude-opus-5-6",
+    "claude-fable-5-2",
 ]
 _ANTHROPIC_FIXED_SAMPLING_PREFIXES = (
     "claude-opus-4-7",
@@ -772,6 +776,9 @@ class CloudEngine(InferenceEngine):
             create_kwargs["extra_body"] = {"temperature": temperature}
         if system_text:
             create_kwargs["system"] = system_text
+        effort = kwargs.pop("reasoning_effort", None)
+        if effort in {"low", "medium", "high", "xhigh", "max"}:
+            create_kwargs["output_config"] = {"effort": effort}
 
         # Convert and pass tools in Anthropic format
         raw_tools = kwargs.pop("tools", None)
@@ -1453,6 +1460,9 @@ class CloudEngine(InferenceEngine):
             create_kwargs["extra_body"] = {"temperature": temperature}
         if system_text:
             create_kwargs["system"] = system_text
+        effort = kwargs.pop("reasoning_effort", None)
+        if effort in {"low", "medium", "high", "xhigh", "max"}:
+            create_kwargs["output_config"] = {"effort": effort}
         with self._anthropic_client.messages.stream(**create_kwargs) as stream:
             for text in stream.text_stream:
                 yield text
