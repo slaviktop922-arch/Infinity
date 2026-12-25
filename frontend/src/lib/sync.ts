@@ -4,7 +4,7 @@ import { useAppStore } from './store';
 import type { Settings } from './store';
 import type { ChatMessage, Conversation } from '../types';
 
-const SYNC_META_KEY = 'openjarvis-sync-meta';
+const SYNC_META_KEY = 'infinity-sync-meta';
 
 interface SyncMeta {
   updatedAt: string | null;
