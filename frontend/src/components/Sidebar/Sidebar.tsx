@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { ConversationList } from './ConversationList';
 import { useAppStore } from '../../lib/store';
+import { setActiveAssistant } from '../../lib/assistant-profile';
 
 export function Sidebar() {
   const navigate = useNavigate();
@@ -200,7 +201,7 @@ export function Sidebar() {
               return (
                 <button
                   key={item.path}
-                  onClick={() => navigate(item.path)}
+                  onClick={() => { setActiveAssistant(item.path === '/ultron' ? 'ultron' : 'jarvis'); navigate(item.path); }}
                   className="relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors w-full text-left cursor-pointer"
                   style={{
                     background: isActive ? 'var(--color-accent-subtle)' : 'transparent',
