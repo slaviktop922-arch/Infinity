@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { ACTIVE_ACCOUNT_KEY, accountStorageKey, setActiveAccount } from './account-storage';
+import { ACTIVE_ACCOUNT_EMAIL_KEY, ACTIVE_ACCOUNT_KEY, accountStorageKey, getActiveAccountEmail, setActiveAccount } from './account-storage';
 
 const values = new Map<string, string>();
 const storage = {
@@ -20,9 +20,10 @@ it('keeps anonymous device storage backward-compatible', () => {
 
 it('namespaces persisted data by verified account subject', () => {
   vi.stubGlobal('localStorage', storage);
-  setActiveAccount('google-subject-a');
+  setActiveAccount('google-subject-a', 'a@example.com');
   const accountAKey = accountStorageKey('openjarvis-conversations');
   expect(accountAKey).toContain(encodeURIComponent('google-subject-a'));
+  expect(getActiveAccountEmail()).toBe('a@example.com');
 
   setActiveAccount('google-subject-b');
   const accountBKey = accountStorageKey('openjarvis-conversations');
@@ -30,5 +31,7 @@ it('namespaces persisted data by verified account subject', () => {
 
   setActiveAccount(null);
   expect(storage.getItem(ACTIVE_ACCOUNT_KEY)).toBeNull();
+  expect(storage.getItem(ACTIVE_ACCOUNT_EMAIL_KEY)).toBeNull();
+  expect(getActiveAccountEmail()).toBeNull();
   expect(accountStorageKey('openjarvis-conversations')).toBe('openjarvis-conversations');
 });
