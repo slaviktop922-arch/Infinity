@@ -243,6 +243,7 @@ class PilotService : AccessibilityService() {
                 val drafted = screen.items.any { it.node.isEditable && it.node.refresh() && !it.node.isShowingHintText && !it.node.text.isNullOrBlank() && !PilotRules.enterIsSafe(it.label, codeName(it.node)) }
                 if (!n.isEditable && PilotRules.risky(label, codeName(n), drafted) && !yes("Tap \"${label.ifEmpty { "a button with no name" }}\" in ${appName(item.pkg)}?"))
                     throw Stopped("Okay, I didn't do it.")
+                check()
                 if (n.refresh() && (press(n) || tap(n))) "tapped \"${PilotRules.redact(label)}\"" else "the tap didn't work"
             }
             "type" -> {
@@ -250,7 +251,9 @@ class PilotService : AccessibilityService() {
                 if (n.isPassword) throw Stopped("That's a password box. Please fill it in yourself.")
                 if (!PilotRules.typable(s.text)) throw Stopped("That looks like a card number. Please type it yourself.")
                 if (!n.isEditable) return "#${s.id} is not a field"
+                check()
                 n.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+                check()
                 if (n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, s.text) })) "ok" else "typing didn't work"
             }
             "press" -> when (s.text) {
@@ -261,6 +264,7 @@ class PilotService : AccessibilityService() {
                 val target = item?.node ?: screen.items.map { it.node }.filter { it.isScrollable }.maxByOrNull { val r = Rect(); it.getBoundsInScreen(r); r.width() * r.height() }
                     ?: return "nothing scrolls here"
                 val way = if (s.text == "up") AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD else AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                check()
                 if (!target.performAction(way)) return "it doesn't scroll further"
                 // A list moves a page at a time, a web page only a fifth of one.
                 if (target.className?.contains("WebView") == true) repeat(2) { SystemClock.sleep(150); target.performAction(way) }
@@ -277,6 +281,7 @@ class PilotService : AccessibilityService() {
         if (f.isPassword) throw Stopped("That's a password box. Please finish it yourself.")
         if (!PilotRules.enterIsSafe(own(f), codeName(f)) && !yes("Press Enter in ${appName(f.packageName.toString())}? It may send this."))
             throw Stopped("Okay, I didn't send it.")
+        check()
         return if (f.refresh() && f.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) "ok" else "Enter didn't work"
     }
 
@@ -296,6 +301,7 @@ class PilotService : AccessibilityService() {
     }
 
     private fun open(name: String): String {
+        check()
         val site = Regex("""^(https?://)?([\w-]+(\.[\w-]+)+(/\S*)?)$""").find(name.trim())
         val intent = if (site != null) Intent(Intent.ACTION_VIEW, Uri.parse("https://" + site.groupValues[2])) else {
             val apps = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.loadLabel(packageManager).toString() to it.activityInfo.packageName }
@@ -305,6 +311,7 @@ class PilotService : AccessibilityService() {
             if (PilotRules.blocked(pkg, label)) throw Stopped("I stay out of money, password and permission apps. Please open $label yourself.")
             packageManager.getLaunchIntentForPackage(pkg) ?: return "$label can't be opened"
         }
+        check()
         val before = SystemClock.uptimeMillis()
         try { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { return "it didn't open" }
         while (lastEvent < before && SystemClock.uptimeMillis() - before < 4000) SystemClock.sleep(50)
