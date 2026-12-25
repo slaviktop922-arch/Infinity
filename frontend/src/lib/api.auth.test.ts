@@ -70,7 +70,7 @@ describe('getApiKey', () => {
 
 describe('authHeaders', () => {
   it('does not reuse a legacy API key for a Google-authenticated account', async () => {
-    localStorage.setItem('openjarvis-active-account', 'google-subject-1');
+    localStorage.setItem('infinity-active-account', 'google-subject-1');
     localStorage.setItem('openjarvis-settings', JSON.stringify({ apiKey: 'legacy-shared-key' }));
     const { getApiKey } = await freshApi();
     expect(getApiKey()).toBe('');
