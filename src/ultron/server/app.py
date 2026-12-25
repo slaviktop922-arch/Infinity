@@ -404,6 +404,7 @@ def create_app(
     app.state.youtube_agent_runtime_tools = list(youtube_runtime_tools)
     try:
         from ultron.plugins.youtube_agent import is_enabled
+
         app.state.youtube_agent_enabled_at_startup = is_enabled()
     except Exception:
         app.state.youtube_agent_enabled_at_startup = False
