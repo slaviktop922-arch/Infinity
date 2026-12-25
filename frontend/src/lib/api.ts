@@ -2,7 +2,7 @@ import type { ModelInfo, SavingsData, ServerInfo } from '../types';
 import { serializeToolCallArguments } from './tool-call';
 import { timeZoneHeaders } from './timezone';
 import { getPhonePairKey } from './vault';
-import { accountStorageKey } from './account-storage';
+import { accountStorageKey, setActiveAccount } from './account-storage';
 import { getActiveAssistant } from './assistant-profile';
 
 // ---------------------------------------------------------------------------
@@ -1254,3 +1254,13 @@ export async function setInferenceSource(
 export const stageInferenceSource = (
   src: InferenceSource & { apiKey?: string },
 ): Promise<void> => setInferenceSource(src, { pending: true });
+
+
+/** End the current Google session without deleting this account's saved data. */
+export async function signOutInfinity(): Promise<void> {
+  const response = await apiFetch('/api/auth/logout', { method: 'POST' });
+  if (!response.ok) {
+    throw new Error(`Sign-out failed (${response.status})`);
+  }
+  setActiveAccount(null);
+}
