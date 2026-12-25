@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useLayoutEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router';
+import { Routes, Route, useLocation, useNavigate } from 'react-router';
 import { Layout } from './components/Layout';
 import { GoogleLoginScreen } from './components/GoogleLoginScreen';
 import { ChatPage } from './pages/ChatPage';
@@ -14,7 +14,8 @@ import { CommandPalette } from './components/CommandPalette';
 import { SetupScreen } from './components/SetupScreen';
 import { Toaster } from './components/ui/sonner';
 import { useAppStore } from './lib/store';
-import { setActiveAssistant } from './lib/assistant-profile';
+import { completeInitialAssistantChoice, getActiveAssistant, getAssistantModelPreference, hasCompletedAssistantChoice, setActiveAssistant, type AssistantId } from './lib/assistant-profile';
+import { AssistantFirstRun } from './components/AssistantFirstRun';
 import { setActiveAccount } from './lib/account-storage';
 import { startCrossDeviceSync } from './lib/sync';
 import { apiFetch, fetchModels, fetchServerInfo, fetchSavings, signOutInfinity, submitSavings, isTauri } from './lib/api';
@@ -25,6 +26,8 @@ import { offerAnalyticsChoice } from './lib/analytics-invitation';
 
 export default function App() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const [assistantChoiceDone, setAssistantChoiceDone] = useState(hasCompletedAssistantChoice);
   const [authReady, setAuthReady] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
   const [authAuthenticated, setAuthAuthenticated] = useState(false);
@@ -73,8 +76,24 @@ export default function App() {
     void refreshInfinityAuth();
   }, [refreshInfinityAuth]);
   useLayoutEffect(() => {
-    setActiveAssistant(location.pathname.startsWith('/ultron') ? 'ultron' : 'jarvis');
-  }, [location.pathname]);
+    if (!hasCompletedAssistantChoice()) return;
+    // Restore the last-used assistant on launch when the browser opens at '/'.
+    if (location.pathname === '/' && getActiveAssistant() === 'ultron') {
+      navigate('/ultron', { replace: true });
+      return;
+    }
+    const assistant = location.pathname.startsWith('/ultron') ? 'ultron' : 'jarvis';
+    setActiveAssistant(assistant);
+    const preferredModel = getAssistantModelPreference(assistant);
+    const app = useAppStore.getState();
+    if (preferredModel) app.setSelectedModel(preferredModel);
+    else if (app.models.length) {
+      const fallback = app.settings.defaultModel && app.models.some((model) => model.id === app.settings.defaultModel)
+        ? app.settings.defaultModel
+        : app.models[0]?.id || '';
+      app.setSelectedModel(fallback);
+    }
+  }, [location.pathname, navigate]);
   useEffect(() => {
     if (!authReady || (authRequired && !authAuthenticated) || location.pathname.startsWith('/ultron')) return;
     let stop: (() => void) | undefined;
@@ -263,6 +282,18 @@ export default function App() {
 
   if (!setupDone) {
     return <SetupScreen onReady={handleSetupReady} />;
+  }
+
+  if (!assistantChoiceDone) {
+    return (
+      <AssistantFirstRun
+        onChoose={(assistant: AssistantId) => {
+          completeInitialAssistantChoice(assistant);
+          setAssistantChoiceDone(true);
+          navigate(assistant === 'ultron' ? '/ultron' : '/', { replace: true });
+        }}
+      />
+    );
   }
 
   return (
