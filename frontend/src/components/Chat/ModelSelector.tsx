@@ -141,7 +141,7 @@ export function ModelSelector() {
                       style={{ borderBottom: index === PRIMARY_MODELS.length - 1 ? 'none' : '1px solid rgba(255,255,255,.055)' }}
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium">
+                        <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium" style={{ color: active ? "#83baff" : "#f2f2f2" }}>
                           {model.name}
                           {model.badge && <span className="rounded px-1.5 py-0.5 text-[9px] font-medium" style={{ background: 'rgba(65,140,255,.18)', color: '#7db4ff' }}>{model.badge}</span>}
                         </span>
