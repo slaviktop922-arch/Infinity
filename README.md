@@ -25,7 +25,7 @@
 [![Android](https://img.shields.io/badge/Android-test%20version%201.0.4-3DDC84)](#on-your-phone-android)
 [![Price](https://img.shields.io/badge/price-%240-brightgreen)](#is-it-really-free)
 
-**[Infinity architecture](INFINITY.md)** · [Dual-assistant design](docs/architecture/infinity-dual-assistants.md) · [Get it](#get-it) · [Ultron Pilot](#everything-it-does) · [Privacy](#privacy)
+**[Infinity architecture](INFINITY.md)** · [Dual-assistant design](docs/architecture/infinity-dual-assistants.md) · [Render + Google sign-in setup](docs/INFINITY_RENDER_SETUP.md) · [Get it](#get-it) · [Ultron Pilot](#everything-it-does) · [Privacy](#privacy)
 
 </div>
 
