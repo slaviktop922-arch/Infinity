@@ -12,10 +12,7 @@ DEFAULT_ASSISTANT = "jarvis"
 SUPPORTED_ASSISTANTS = frozenset({"jarvis", "ultron"})
 
 _PERSONA_ROOT = (
-    Path(__file__).resolve().parents[2]
-    / "configs"
-    / "infinity"
-    / "personas"
+    Path(__file__).resolve().parents[2] / "configs" / "infinity" / "personas"
 )
 
 
