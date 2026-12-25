@@ -69,6 +69,12 @@ describe('getApiKey', () => {
 });
 
 describe('authHeaders', () => {
+  it('does not reuse a legacy API key for a Google-authenticated account', () => {
+    localStorage.setItem('openjarvis-active-account', 'google-subject-1');
+    localStorage.setItem('openjarvis-settings', JSON.stringify({ apiKey: 'legacy-shared-key' }));
+    expect(getApiKey()).toBe('');
+  });
+
   it('omits Authorization when no key is set (keyless default unchanged)', async () => {
     const { authHeaders } = await freshApi();
     expect(authHeaders()).toEqual({ 'X-Infinity-Assistant': 'jarvis' });
