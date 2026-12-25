@@ -173,6 +173,13 @@ export const apiFetch = (
   const headers = authHeaders(
     (init.headers as Record<string, string> | undefined) ?? {},
   );
+  // Auth bootstrap/logout endpoints must not receive an old account's API key
+  // or device-pairing credentials. They use the HttpOnly Google session cookie.
+  if (path.startsWith('/api/auth/')) {
+    delete headers.Authorization;
+    delete headers['X-Ultron-Owner'];
+    delete headers['X-Ultron-Phone'];
+  }
   return fetch(`${getBase()}${path}`, { credentials: 'include', ...init, headers });
 };
 
