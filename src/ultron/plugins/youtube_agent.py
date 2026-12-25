@@ -35,7 +35,7 @@ def set_enabled(enabled: bool) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             json.dump({"enabled": bool(enabled)}, stream)
-            stream.write("\\n")
+            stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
         Path(temp_name).replace(path)
