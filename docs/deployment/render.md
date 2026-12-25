@@ -1,45 +1,61 @@
-# Deploy on Render
+# Infinity on Render
 
-The repository's `render.yaml` is a minimal Render Blueprint for the
-Ultron API server. It builds `deploy/docker/Dockerfile`, binds the server to
-Render's default web-service port (`10000`), and uses OpenAI's `gpt-4o-mini`
-through the cloud engine.
+Infinity uses one Render web service for the web app, FastAPI backend, Google OAuth endpoints, and cross-device sync. You do **not** need a separate Render service just for Google login or sync.
 
-## Create the service
+Create a **new** service from the `slaviktop922-arch/Infinity` repository and this repository's `render.yaml`. Leave your existing OpenUltron Render service unchanged; the new service is separate and has its own API key and environment variables.
 
-1. Open Render's **New Blueprint Instance** flow and select your Ultron
-   fork.
-2. Provide `OPENAI_API_KEY` when Render asks for the Blueprint secret.
-3. Apply the Blueprint and wait for `/health` to become healthy.
-4. Retrieve the generated `OPENJARVIS_API_KEY` from the Render dashboard and
-   send it as `Authorization: Bearer <key>` with API requests.
+## Environment variables
 
-The Blueprint pins both the `PORT` environment variable and the server's
-`--port` argument to `10000`. Render's Docker command does not expand `$PORT`,
-so if you customize the service port, update both values in `render.yaml`.
+The Blueprint supplies these values or prompts for them:
 
-The Blueprint deliberately requires one provider key. Render treats every
-`sync: false` environment variable as an input during initial creation, so
-listing every optional cloud provider would incorrectly require credentials
-for all of them. To use another provider, install its corresponding Ultron
-inference extra in the image, change `--model` to a model that provider serves,
-and replace the secret in your own Blueprint.
+| Variable | Value |
+|---|---|
+| `PORT` | `10000` |
+| `OPENJARVIS_API_KEY` | Generate a secret in Render |
+| `OPENJARVIS_WEB_DEPLOYMENT` | `true` |
+| `INFINITY_MULTIUSER_ENABLED` | `true` |
+| `GOOGLE_CLIENT_ID` | OAuth 2.0 Client ID from Google Cloud |
+| `GOOGLE_CLIENT_SECRET` | OAuth 2.0 Client secret from Google Cloud |
+| `GOOGLE_REDIRECT_URI` | Exact callback URL shown below |
+| `GEMINI_API_KEY` | Google AI Studio API key for the server's model |
+| `OPENJARVIS_HOME` | `/home/openjarvis/.openjarvis` |
 
-## Storage and free-instance limits
+Keep the API key, Google client secret, and Gemini key in Render's environment settings. Do not put them in frontend code, Git, or the Android app.
 
-!!! warning "Free instances do not preserve Ultron data"
-    Render's free web-service filesystem is ephemeral. Everything written to
-    `/home/openjarvis/.openjarvis` — including configuration, credentials,
-    connector tokens, local databases, and learned state — is lost whenever
-    the service restarts, spins down, or redeploys. Free instances also spin
-    down after periods without inbound traffic and are not suitable for
-    production or durable personal-assistant state.
+## Google OAuth setup
 
-For durable state, upgrade the service to a paid instance and attach a
-persistent disk at `/home/openjarvis/.openjarvis`, or configure the relevant
-feature to use an external managed datastore. Only data below a persistent
-disk's mount path survives a restart; attaching a disk elsewhere does not
-preserve the default Ultron home.
+1. In Google Cloud Console, configure the OAuth consent screen and create an OAuth 2.0 Client ID with application type **Web application**.
+2. After the Infinity service has a public URL, set `GOOGLE_REDIRECT_URI` to:
 
-The Blueprint intentionally does not declare a disk because Render does not
-support persistent disks on free services.
+   `https://infinity-gemini.onrender.com/api/auth/google/callback`
+
+   Replace the host with the exact public URL shown on your Render service if it differs.
+3. Add that exact same URL under **Authorized redirect URIs** for the Google OAuth client.
+4. Copy the client ID and client secret into Render as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+5. Keep `INFINITY_MULTIUSER_ENABLED=true`, then redeploy the service.
+
+Google sign-in is enabled only when the feature flag, API key, client ID, client secret, and redirect URI are all present. Until then the backend keeps the multi-user routes disabled.
+
+## Data persistence is required for sync
+
+The service can start on Render's free plan, but free web-service storage is ephemeral. The SQLite sync database and user memory stored under `OPENJARVIS_HOME` can disappear when a free instance spins down or is redeployed. That is not suitable for durable cross-device sync.
+
+For persistent data, use a Render plan that supports a persistent disk and mount it at exactly:
+
+`/home/openjarvis/.openjarvis`
+
+Keep `OPENJARVIS_HOME` set to that same mount path. Alternatively, migrate the sync database and user memory to an external managed database/storage service. A second Render web service does not solve persistence by itself.
+
+## Isolation model
+
+The server scopes runtime storage by both the verified Google subject and the selected assistant:
+
+`users/<account-hash>/assistants/jarvis/`
+
+`users/<account-hash>/assistants/ultron/`
+
+Jarvis and Ultron therefore have separate memory, agent databases, traces, and sync state. The browser sync endpoint currently syncs Jarvis chat settings and conversations; Ultron's voice history and HUD settings remain in its own storage.
+
+## Android
+
+The Android app retains the existing Ultron HUD. It does not add a separate Jarvis chat screen. Google sign-in on Android requires the app to be configured with the Infinity server URL; without that remote URL configured, the app continues in its existing local/paired-PC mode.
