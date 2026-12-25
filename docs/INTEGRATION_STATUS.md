@@ -11,16 +11,19 @@
 - The Android entry point still opens the existing Ultron HUD only.
 - Jarvis and Ultron histories remain in their existing separate stores.
 - The Ultron voice/Pilot implementation has not been replaced.
+- Google OAuth routes, signed sessions, and server-side sync endpoints are ported into the Infinity API.
+- Runtime data directories are isolated by Google account and assistant profile.
+- The existing Android HUD has an optional Infinity server URL field; local/paired-PC mode still starts when it is left blank.
 - Jarvis's opt-in YouTube Agent tools (search, public video metadata, and canonical links) have been ported and are attached to a compatible chat agent when enabled.
 - The bundled YouTube Agent remains disabled by default; set `OPENJARVIS_YOUTUBE_AGENT=1` before starting the server to opt in. Its state can also be persisted beneath the runtime config directory.
 
 ## Not yet complete
 
 - Jarvis-specific backend features have not all been ported into the Ultron runtime.
-- The Jarvis account, Google sign-in, and cross-device sync changes still need a careful integration.
+- Google OAuth, account-scoped storage, and Jarvis chat sync have been ported; the end-to-end sign-in and sync flows still need CI and real-device verification.
 - The final switcher UX needs a full UI review.
 - YouTube tools still need a full end-to-end check with the configured server agent and network capability policy.
-- Voice, Android, desktop, and hosted web flows still need end-to-end verification against both assistant profiles.
+- Android browser handoff, Google cookie exchange, and cross-device sync still need end-to-end verification on a real device and a persistent Render instance.
 - CI for the current pull request is still running; no merged/released Infinity build is available yet.
 
 ## Integration rule
