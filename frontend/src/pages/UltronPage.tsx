@@ -2258,6 +2258,9 @@ export function UltronPage() {
                 <X size={18} />
               </button>
             </div>
+            <button className="jv-reset" onClick={() => { setShowSettings(false); navigate('/'); }}>
+              Go to Jarvis
+            </button>
 
             {onPhone() && (
               <PhoneLinkSettings link={phoneLink} linked={link === 'synced'} onChange={setPhoneLink} onSave={savePhoneLink} onScan={() => (setVision(false), setScan(true))}
