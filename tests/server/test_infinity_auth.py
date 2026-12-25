@@ -125,6 +125,7 @@ def test_google_session_scopes_runtime_path_by_assistant(
         f"users/{subject_hash}/assistants/{assistant}"
     )
 
+
 def test_shared_ultron_exposes_only_public_tools_and_private_memory(
     monkeypatch: pytest.MonkeyPatch,
 ):
@@ -133,10 +134,7 @@ def test_shared_ultron_exposes_only_public_tools_and_private_memory(
 
     from ultron.server.ultron_brain import _all_tools, _guard_prompt
 
-    names = {
-        tool["function"]["name"]
-        for tool in _all_tools()
-    }
+    names = {tool["function"]["name"] for tool in _all_tools()}
     assert names == {"get_weather", "web_search", "remember", "forget", "recall"}
     prompt = _guard_prompt().lower()
     assert "gmail" not in prompt
