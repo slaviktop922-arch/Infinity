@@ -44,7 +44,13 @@ This branch tracks the user's requested Infinity changes. Work only in `slavikto
 
 - Replace the malformed English fallback message "no one AIs not answered try it" with natural English, e.g. "No AI responded. Please try again in a moment."
 
-## 6. Scope and validation
+## 6. Safety and screenshot-dependent UI
+
+- Android Pilot must not operate apps that Android identifies as games. It also keeps existing protections for password, banking/payment, permission, and other sensitive screens.
+- Do not instruct users to bypass Android's restricted-settings or Accessibility safeguards. The user must follow Android's own permission flow and only enable Accessibility for apps they trust.
+- The model-selector UI's exact visual design is blocked on the four reference screenshots. Do not invent a substitute design; keep model/effort persistence and server support separate until the screenshots are available.
+
+## 7. Scope and validation
 
 - Do not rewrite the app from scratch or remove unrelated tabs/features.
 - Keep Jarvis and Ultron distinct, and keep their original repositories untouched.
