@@ -73,6 +73,7 @@ export function PhoneLinkSettings(p: {
     p.onSave({ ...link, ...res });
   };
   return (
+    <>
     <fieldset>
       <legend>Infinity account and sync</legend>
       <p className="jv-hint">Optional: connect a Google account to your Infinity server. Leave blank to keep using Ultron locally or paired to your PC.</p>
@@ -149,6 +150,7 @@ export function PhoneLinkSettings(p: {
         <p className="jv-hint">Your key stays on this phone and goes only to this address. It may cost you, so it stays off until you switch it on: Set up Ultron’s brain, AI key.</p>
       </details>
     </fieldset>
+    </>
   );
 }
 
