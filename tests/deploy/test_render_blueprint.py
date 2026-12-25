@@ -138,14 +138,31 @@ def test_render_contract_requires_one_supported_cloud_provider() -> None:
     assert service["dockerfilePath"] == "./deploy/docker/Dockerfile"
     assert service["healthCheckPath"] == "/health"
     assert env["GEMINI_API_KEY"] == {"key": "GEMINI_API_KEY", "sync": False}
-    assert env["INFINITY_MULTIUSER_ENABLED"] == {"key": "INFINITY_MULTIUSER_ENABLED", "value": "true"}
-    assert env["GOOGLE_CLIENT_ID"] == {"key": "GOOGLE_CLIENT_ID", "sync": False}
-    assert env["GOOGLE_CLIENT_SECRET"] == {"key": "GOOGLE_CLIENT_SECRET", "sync": False}
-    assert env["GOOGLE_REDIRECT_URI"] == {"key": "GOOGLE_REDIRECT_URI", "sync": False}
+    assert env["INFINITY_MULTIUSER_ENABLED"] == {
+        "key": "INFINITY_MULTIUSER_ENABLED",
+        "value": "true",
+    }
+    assert env["GOOGLE_CLIENT_ID"] == {
+        "key": "GOOGLE_CLIENT_ID",
+        "sync": False,
+    }
+    assert env["GOOGLE_CLIENT_SECRET"] == {
+        "key": "GOOGLE_CLIENT_SECRET",
+        "sync": False,
+    }
+    assert env["GOOGLE_REDIRECT_URI"] == {
+        "key": "GOOGLE_REDIRECT_URI",
+        "sync": False,
+    }
     # Sync:false entries are user-supplied secrets / callback settings at creation.
     assert [
         item["key"] for item in service["envVars"] if item.get("sync") is False
-    ] == ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI", "GEMINI_API_KEY"]
+    ] == [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REDIRECT_URI",
+        "GEMINI_API_KEY",
+    ]
 
 
 def test_render_free_tier_ephemeral_storage_is_explicitly_documented() -> None:
