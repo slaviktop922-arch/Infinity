@@ -1,5 +1,5 @@
-export const ACTIVE_ACCOUNT_KEY = 'openjarvis-active-account';
-export const ACTIVE_ACCOUNT_EMAIL_KEY = 'openjarvis-active-account-email';
+export const ACTIVE_ACCOUNT_KEY = 'infinity-active-account';
+export const ACTIVE_ACCOUNT_EMAIL_KEY = 'infinity-active-account-email';
 
 export function setActiveAccount(subject: string | null, email?: string | null): void {
   if (typeof localStorage === 'undefined') return;
