@@ -5,6 +5,7 @@ interface GoogleLoginScreenProps {
   showLogin?: boolean;
   onRetry?: () => void;
   loginUrl?: string;
+  onLogin?: () => void;
 }
 
 export function GoogleLoginScreen({
@@ -12,6 +13,7 @@ export function GoogleLoginScreen({
   showLogin = false,
   onRetry,
   loginUrl,
+  onLogin,
 }: GoogleLoginScreenProps) {
   return (
     <main
@@ -50,7 +52,7 @@ export function GoogleLoginScreen({
         {showLogin ? (
           <button
             type="button"
-            onClick={() => window.location.assign(loginUrl || '/api/auth/google/start')}
+            onClick={() => onLogin ? onLogin() : window.location.assign(loginUrl || '/api/auth/google/start')}
             className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-medium"
             style={{ background: 'var(--color-accent)', color: 'white' }}
           >
