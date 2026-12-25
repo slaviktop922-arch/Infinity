@@ -7,7 +7,7 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
-from ultron.core.paths import get_config_dir, get_tenant_subject
+from ultron.core.paths import get_config_dir, get_tenant_scope
 
 
 class TenantContextRequiredError(RuntimeError):
@@ -33,7 +33,7 @@ class TenantScopedAgentManager:
         self._lock = threading.Lock()
 
     def _manager_for_request(self) -> Any:
-        subject = get_tenant_subject()
+        subject = get_tenant_scope()
         if not subject:
             return None if self._require_tenant else self._base_manager
 
@@ -100,7 +100,7 @@ class TenantScopedMemoryService:
         self._lock = threading.Lock()
 
     def _service_for_request(self) -> Any:
-        subject = get_tenant_subject()
+        subject = get_tenant_scope()
         if not subject:
             return None if self._require_tenant else self._base_service
 
@@ -191,7 +191,7 @@ class TenantScopedMemoryBackend:
         )
 
     def for_request(self) -> Any:
-        subject = get_tenant_subject()
+        subject = get_tenant_scope()
         if not subject:
             if self._require_tenant:
                 return None
@@ -259,7 +259,7 @@ class TenantScopedTraceStore:
         self._lock = threading.Lock()
 
     def for_request(self) -> Any:
-        subject = get_tenant_subject()
+        subject = get_tenant_scope()
         if not subject:
             return None if self._require_tenant else self._base_store
 
