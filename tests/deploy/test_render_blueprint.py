@@ -178,4 +178,4 @@ def test_render_free_tier_ephemeral_storage_is_explicitly_documented() -> None:
     assert "lost" in docs
     assert "persistent disk" in docs
     assert "google_redirect_uri" in docs
-    assert "separate Render service" in docs
+    assert "separate render service" in docs
