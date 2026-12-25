@@ -83,7 +83,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
             identity["email"] if identity else None
         )
         with tenant_context(identity["sub"] if identity else None):
-            with assistant_context(request.headers.get("X-Infinity-Assistant", "jarvis")):
+            assistant_id = request.headers.get("X-Infinity-Assistant", "jarvis")
+            with assistant_context(assistant_id):
                 return await call_next(request)
 
     @staticmethod
