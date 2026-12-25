@@ -18,10 +18,10 @@ from ultron.core.paths import get_config_dir
 from ultron.core.types import Message, Role, ToolCall
 from ultron.server.model_capabilities import is_embed_only_model
 from ultron.server.models import (
-    ChatMessage,
     ChatCompletionChunk,
     ChatCompletionRequest,
     ChatCompletionResponse,
+    ChatMessage,
     Choice,
     ChoiceMessage,
     ComplexityInfo,
