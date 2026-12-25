@@ -66,13 +66,13 @@ const getSettingsApiUrl = (): string => {
   try {
     // The device-level URL entered in Ultron settings is the explicit choice.
     const configuredServer = localStorage.getItem(INFINITY_SERVER_URL_KEY);
-    if (configuredServer?.trim()) return configuredServer.trim().replace(/\\/+$/, '');
+    if (configuredServer?.trim()) return configuredServer.trim().replace(/\/+$/, '');
 
     const accountRaw = localStorage.getItem(accountStorageKey('openjarvis-settings'));
     if (accountRaw) {
       const parsed = JSON.parse(accountRaw);
       if (typeof parsed.apiUrl === 'string' && parsed.apiUrl.trim()) {
-        return parsed.apiUrl.replace(/\\/+$/, '');
+        return parsed.apiUrl.replace(/\/+$/, '');
       }
     }
 
@@ -81,7 +81,7 @@ const getSettingsApiUrl = (): string => {
     if (sharedRaw) {
       const parsed = JSON.parse(sharedRaw);
       if (typeof parsed.apiUrl === 'string' && parsed.apiUrl.trim()) {
-        return parsed.apiUrl.replace(/\\/+$/, '');
+        return parsed.apiUrl.replace(/\/+$/, '');
       }
     }
   } catch {}
