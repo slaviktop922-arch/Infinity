@@ -420,6 +420,12 @@ def create_app(
 
     multiuser_enabled = google_auth_enabled(api_key)
     app.state.multiuser_enabled = multiuser_enabled
+    if multiuser_enabled:
+        channel_bridge = None
+        webhook_config = None
+        mcp_tools = []
+        mcp_clients = []
+        app.state.channel_bridge = None
     if multiuser_enabled and agent_scheduler is not None:
         raise ValueError(
             "The shared agent scheduler cannot run with multi-user authentication"
