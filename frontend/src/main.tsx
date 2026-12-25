@@ -87,7 +87,7 @@ async function exchangeAndroidGoogleCode(): Promise<void> {
 }
 
 function renderLogin(message: string | undefined, onRetry: () => void): void {
-  const base = getBase().replace(/\\/+$/, '');
+  const base = getBase().replace(/\/+$/, '');
   const loginUrl = isAndroidApp
     ? (base ? `${base}/api/auth/google/start?client=android` : undefined)
     : '/api/auth/google/start';
