@@ -113,17 +113,13 @@ def _attach_youtube_tools_to_agent(agent) -> list[str]:
             "call youtube_video_info. When asked to open or share a video, call "
             "youtube_open_video."
         )
-        current_prompt = getattr(
-            agent, "_system_prompt", None
-        )
+        current_prompt = getattr(agent, "_system_prompt", None)
         if isinstance(current_prompt, str) and instruction not in current_prompt:
             agent._system_prompt = (
                 current_prompt.rstrip() + "\n\n" + instruction
             ).strip()
 
-        attached = sorted(
-            {name for name, _ in expected}.intersection(executor_tools)
-        )
+        attached = sorted({name for name, _ in expected}.intersection(executor_tools))
         logger.info(
             "YouTube Agent runtime verification passed for %s: %s",
             getattr(agent, "agent_id", type(agent).__name__),
@@ -654,9 +650,7 @@ def create_app(
             try:
                 close_tenant_managers()
             except Exception:
-                logger.warning(
-                    "Tenant agent manager shutdown failed", exc_info=True
-                )
+                logger.warning("Tenant agent manager shutdown failed", exc_info=True)
         memory_service_state = getattr(app.state, "memory_service", None)
         close_tenant_services = getattr(
             memory_service_state, "close_tenant_services", None
@@ -665,9 +659,7 @@ def create_app(
             try:
                 close_tenant_services()
             except Exception:
-                logger.warning(
-                    "Tenant memory service shutdown failed", exc_info=True
-                )
+                logger.warning("Tenant memory service shutdown failed", exc_info=True)
         memory_backend_state = getattr(app.state, "memory_backend", None)
         close_tenant_backends = getattr(
             memory_backend_state, "close_tenant_backends", None
@@ -676,9 +668,7 @@ def create_app(
             try:
                 close_tenant_backends()
             except Exception:
-                logger.warning(
-                    "Tenant memory backend shutdown failed", exc_info=True
-                )
+                logger.warning("Tenant memory backend shutdown failed", exc_info=True)
 
     # Stop the background memory service cleanly when the server shuts down.
     if memory_service is not None:
