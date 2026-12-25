@@ -449,7 +449,9 @@ class CloudEngine(InferenceEngine):
             try:
                 import anthropic
 
-                self._anthropic_client = anthropic.Anthropic()
+                self._anthropic_client = anthropic.Anthropic(
+                    default_headers={"anthropic-version": "2026-10-21"}
+                )
             except ImportError:
                 pass
         gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get(
