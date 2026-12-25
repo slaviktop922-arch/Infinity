@@ -71,10 +71,15 @@ const getSettingsApiUrl = (): string => {
   return '';
 };
 
-export const getBase = (): string => {
+export const getConfiguredApiBase = (): string => {
   const settingsUrl = getSettingsApiUrl();
   if (settingsUrl) return settingsUrl;
-  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
+  return import.meta.env.VITE_API_URL || '';
+};
+
+export const getBase = (): string => {
+  const configuredUrl = getConfiguredApiBase();
+  if (configuredUrl) return configuredUrl;
   if (isTauri()) return _tauriApiBase || DESKTOP_API_FALLBACK;
   return '';
 };
@@ -86,8 +91,10 @@ export const getBase = (): string => {
 // Returns '' when unset, so a keyless local server keeps working unchanged.
 export const getApiKey = (): string => {
   try {
-    const raw = localStorage.getItem('openjarvis-settings');
-    if (raw) {
+    const accountRaw = localStorage.getItem(accountStorageKey('openjarvis-settings'));
+    const sharedRaw = localStorage.getItem('openjarvis-settings');
+    for (const raw of [accountRaw, sharedRaw]) {
+      if (!raw) continue;
       const parsed = JSON.parse(raw);
       if (parsed.apiKey) return String(parsed.apiKey);
     }
@@ -110,7 +117,7 @@ export const authHeaders = (
     : { ...extra };
   // Owner lock: prove this window is the owner's so owner-only actions run.
   const owner =
-    typeof localStorage !== 'undefined' ? localStorage.getItem('ultron.owner') : '';
+    typeof localStorage !== 'undefined' ? localStorage.getItem(accountStorageKey('ultron.owner')) : '';
   if (owner) h['X-Ultron-Owner'] = owner;
   // Phone link (Android app only): lets the paired phone reach the PC (lib/phone.ts).
   const phone = getPhonePairKey();
