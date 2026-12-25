@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from http.cookies import SimpleCookie
 
-from ultron.core.paths import tenant_context
+from ultron.core.paths import assistant_context, tenant_context
 from ultron.server.auth_sessions import (
     SESSION_COOKIE,
     google_auth_enabled,
@@ -35,5 +35,7 @@ class TenantContextMiddleware:
         state = scope.setdefault("state", {})
         state["user_id"] = identity["sub"] if identity else None
         state["user_email"] = identity["email"] if identity else None
+        assistant_id = headers.get(b"x-infinity-assistant", b"jarvis").decode("ascii", "ignore")
         with tenant_context(identity["sub"] if identity else None):
-            await self.app(scope, receive, send)
+            with assistant_context(assistant_id):
+                await self.app(scope, receive, send)
