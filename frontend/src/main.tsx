@@ -9,7 +9,6 @@ import { accountStorageKey, setActiveAccount } from './lib/account-storage';
 import { setActiveAssistant } from './lib/assistant-profile';
 import {
   apiFetch,
-  getApiKey,
   getBase,
   getConfiguredApiBase,
   initApiBase,
@@ -38,8 +37,7 @@ function applyTheme() {
 
 function activateAccount(subject: string | null): void {
   // Resolve device-level connection details before changing the account namespace.
-  const apiUrl = getBase();
-  const apiKey = getApiKey();
+  const apiUrl = getConfiguredApiBase() || getBase();
   setActiveAccount(subject);
   if (!subject || !apiUrl) return;
 
@@ -51,7 +49,6 @@ function activateAccount(subject: string | null): void {
         theme: isAndroidApp ? 'dark' : 'system',
         ...existing,
         apiUrl,
-        apiKey: typeof existing.apiKey === 'string' ? existing.apiKey : apiKey,
       }));
     }
   } catch (error) {
