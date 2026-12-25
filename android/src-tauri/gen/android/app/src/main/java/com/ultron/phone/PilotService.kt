@@ -74,9 +74,10 @@ class PilotService : AccessibilityService() {
 
     fun halt(why: String) {
         if (!running) return
+        // Publish STOP first so every action path sees it before its next side effect.
         stopped = why
         answers.offer(false)
-        http?.let { c -> Thread { c.disconnect() }.start() }
+        http?.let { connection -> Thread { connection.disconnect() }.start() }
     }
 
     /** Does the request, off the main thread. Returns what to tell the user. */
@@ -226,6 +227,7 @@ class PilotService : AccessibilityService() {
 
     // --------------------------------------------------------------- acting
     private fun act(s: PilotRules.Step, screen: Screen): String {
+        check()
         val item = if (s.cmd == "click") {
             val (at, problem) = PilotRules.pick(screen.items.map { PilotRules.redact(it.label.ifEmpty { codeName(it.node) }) }, s.id, s.text)
             screen.items[at ?: return problem]
@@ -269,6 +271,7 @@ class PilotService : AccessibilityService() {
     }
 
     private fun enter(): String {
+        check()
         val f = findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return "no field is selected"
         guard(f.packageName?.toString() ?: "")
         if (f.isPassword) throw Stopped("That's a password box. Please finish it yourself.")
@@ -280,6 +283,7 @@ class PilotService : AccessibilityService() {
     private fun press(n: AccessibilityNodeInfo): Boolean = n.isClickable && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
 
     private fun tap(n: AccessibilityNodeInfo): Boolean {
+        check()
         val r = Rect()
         n.getBoundsInScreen(r)
         if (r.isEmpty) return false
@@ -378,7 +382,10 @@ class PilotService : AccessibilityService() {
         }
         box.removeAllViews()
         box.addView(TextView(this).apply { this.text = "Ultron: $text"; setTextColor(Color.WHITE); textSize = 14f; maxLines = 4 }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        for (b in buttons ?: emptyList()) box.addView(Button(this).apply {
+        val actions = (buttons ?: emptyList()).toMutableList()
+        // Keep STOP visible even while Pilot waits for a Yes/No confirmation.
+        if (running && "STOP" !in actions) actions.add("STOP")
+        for (b in actions) box.addView(Button(this).apply {
             this.text = b
             isAllCaps = false
             filterTouchesWhenObscured = true
