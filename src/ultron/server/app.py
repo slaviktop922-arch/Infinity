@@ -115,9 +115,13 @@ def _attach_youtube_tools_to_agent(agent) -> list[str]:
         )
         current_prompt = getattr(agent, "_system_prompt", None)
         if isinstance(current_prompt, str) and instruction not in current_prompt:
-            agent._system_prompt = (current_prompt.rstrip() + "\n\n" + instruction).strip()
+            agent._system_prompt = (
+                current_prompt.rstrip() + "\n\n" + instruction
+            ).strip()
 
-        attached = sorted({name for name, _ in expected}.intersection(executor_tools))
+        attached = sorted(
+            {name for name, _ in expected}.intersection(executor_tools)
+        )
         logger.info(
             "YouTube Agent runtime verification passed for %s: %s",
             getattr(agent, "agent_id", type(agent).__name__),
@@ -125,7 +129,9 @@ def _attach_youtube_tools_to_agent(agent) -> list[str]:
         )
         return attached
     except Exception:
-        logger.exception("Could not attach YouTube Agent tools to the live server agent")
+        logger.exception(
+            "Could not attach YouTube Agent tools to the live server agent"
+        )
         return []
 
 
@@ -645,21 +651,31 @@ def create_app(
             try:
                 close_tenant_managers()
             except Exception:
-                logger.warning("Tenant agent manager shutdown failed", exc_info=True)
+                logger.warning(
+                    "Tenant agent manager shutdown failed", exc_info=True
+                )
         memory_service_state = getattr(app.state, "memory_service", None)
-        close_tenant_services = getattr(memory_service_state, "close_tenant_services", None)
+        close_tenant_services = getattr(
+            memory_service_state, "close_tenant_services", None
+        )
         if callable(close_tenant_services):
             try:
                 close_tenant_services()
             except Exception:
-                logger.warning("Tenant memory service shutdown failed", exc_info=True)
+                logger.warning(
+                    "Tenant memory service shutdown failed", exc_info=True
+                )
         memory_backend_state = getattr(app.state, "memory_backend", None)
-        close_tenant_backends = getattr(memory_backend_state, "close_tenant_backends", None)
+        close_tenant_backends = getattr(
+            memory_backend_state, "close_tenant_backends", None
+        )
         if callable(close_tenant_backends):
             try:
                 close_tenant_backends()
             except Exception:
-                logger.warning("Tenant memory backend shutdown failed", exc_info=True)
+                logger.warning(
+                    "Tenant memory backend shutdown failed", exc_info=True
+                )
 
     # Stop the background memory service cleanly when the server shuts down.
     if memory_service is not None:
@@ -691,10 +707,13 @@ def create_app(
     from ultron.server.ultron_brain import ultron_router
 
     app.include_router(ultron_router)
-    ultron_voice.warm()  # first spoken reply otherwise waits on scipy's import
+    # Warm voice dependencies so the first spoken reply avoids import latency.
+    ultron_voice.warm()
     if not multiuser_enabled:
-        app_tracker.start()  # local app-usage sampler; disabled on a shared public server
-        assistant_tools.start()  # reminders + daily morning brief
+        # Local app-usage sampling is disabled on a shared public server.
+        app_tracker.start()
+        # Start local reminders and the daily morning brief.
+        assistant_tools.start()
     include_all_routes(app)
 
     # Restore SendBlue channel bindings from database on startup
