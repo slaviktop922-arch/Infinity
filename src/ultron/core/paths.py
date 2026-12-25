@@ -42,9 +42,7 @@ _XDG_SUBDIR_NAME = "openjarvis"
 _tenant_subject: ContextVar[str | None] = ContextVar(
     "infinity_tenant_subject", default=None
 )
-_assistant_id: ContextVar[str] = ContextVar(
-    "infinity_assistant_id", default="jarvis"
-)
+_assistant_id: ContextVar[str] = ContextVar("infinity_assistant_id", default="jarvis")
 _SUPPORTED_ASSISTANTS = frozenset({"jarvis", "ultron"})
 
 
