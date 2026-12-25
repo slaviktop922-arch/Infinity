@@ -5,9 +5,9 @@ import rehypeKatex from 'rehype-katex';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import 'katex/dist/katex.min.css';
-import { Copy, Check, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { Copy, Check, ThumbsUp, ThumbsDown, BookOpenCheck } from 'lucide-react';
 import { getActiveAssistant } from '../../lib/assistant-profile';
-import { getMessageRating, isLearningEnabled, recordLearningFeedback, type AnswerRating } from '../../lib/assistant-learning';
+import { getMessageRating, isLearningEnabled, recordLearningFeedback, recordLearningCorrection, type AnswerRating } from '../../lib/assistant-learning';
 import { AudioPlayer } from './AudioPlayer';
 import { ToolCallCard } from './ToolCallCard';
 import { ResearchTimeline } from './ResearchTimeline';
@@ -116,6 +116,9 @@ export function MessageBubble({ message, isLive = false, learningPrompt = '' }: 
   const assistant = getActiveAssistant();
   const [rating, setRating] = useState<AnswerRating | null>(() => getMessageRating(message.id, assistant));
   const learningEnabled = isLearningEnabled(assistant);
+  const [correctionOpen, setCorrectionOpen] = useState(false);
+  const [correction, setCorrection] = useState('');
+  const [correctionSaved, setCorrectionSaved] = useState(false);
   const rateAnswer = (next: AnswerRating) => {
     const saved = recordLearningFeedback({ messageId: message.id, prompt: learningPrompt, answer: stripThinkTags(message.content), rating: next, assistant });
     if (saved) setRating(next);
@@ -206,12 +209,23 @@ export function MessageBubble({ message, isLive = false, learningPrompt = '' }: 
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => rateAnswer('helpful')} aria-label="Helpful answer" title="This answer was helpful" aria-pressed={rating === 'helpful'} className="p-1 rounded transition-colors cursor-pointer" style={{ color: rating === 'helpful' ? 'var(--color-accent)' : 'var(--color-text-tertiary)' }}><ThumbsUp size={14} /></button>
             <button type="button" onClick={() => rateAnswer('not_helpful')} aria-label="Not helpful answer" title="This answer was not helpful" aria-pressed={rating === 'not_helpful'} className="p-1 rounded transition-colors cursor-pointer" style={{ color: rating === 'not_helpful' ? 'var(--color-accent)' : 'var(--color-text-tertiary)' }}><ThumbsDown size={14} /></button>
+            <button type="button" onClick={() => setCorrectionOpen((open) => !open)} aria-label="Teach a correction" title="Teach a correction" aria-expanded={correctionOpen} className="p-1 rounded transition-colors cursor-pointer" style={{ color: correctionSaved ? 'var(--color-accent)' : 'var(--color-text-tertiary)' }}><BookOpenCheck size={14} /></button>
           </div>
         )}
         {!isUser && !isLive && (
           <SpeakMessageButton messageId={message.id} content={cleanContent} />
         )}
       </div>
+      {correctionOpen && learningEnabled && !isLive && (
+        <div className="mt-2 max-w-2xl rounded-lg p-3" style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}>
+          <label className="block text-xs mb-2" style={{ color: 'var(--color-text-secondary)' }}>What should the assistant have answered?</label>
+          <textarea value={correction} onChange={(event) => { setCorrection(event.target.value); setCorrectionSaved(false); }} maxLength={6000} rows={3} placeholder="Write the corrected answer or explain the mistake..." className="w-full rounded-md p-2 text-sm resize-y" style={{ background: 'var(--color-bg-primary)', color: 'var(--color-text-primary)', border: '1px solid var(--color-border)' }} />
+          <div className="flex items-center justify-between mt-2 gap-2">
+            <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>{correction.length}/6000 · saved only for {assistant}</span>
+            <button type="button" disabled={!correction.trim()} onClick={() => { const saved = recordLearningCorrection({ messageId: message.id, prompt: learningPrompt, answer: cleanContent, correction, assistant }); if (saved) { setCorrectionSaved(true); setCorrectionOpen(false); } }} className="px-3 py-1.5 rounded-md text-xs font-medium disabled:opacity-40" style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}>Save correction</button>
+          </div>
+        </div>
+      )}
       <XRayFooter
         usage={message.usage}
         telemetry={message.telemetry}
