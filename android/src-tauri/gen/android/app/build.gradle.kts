@@ -16,10 +16,11 @@ val tauriProperties = Properties().apply {
 
 android {
     compileSdk = 37
+    // Keep the existing Kotlin namespace; only the installed app identity changes.
     namespace = "com.ultron.phone"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
-        applicationId = "com.ultron.phone"
+        applicationId = "com.infinity.assistant"
         minSdk = 24
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
