@@ -11,6 +11,7 @@ import {
   resolveChatEngine,
 } from '../../lib/chat-telemetry';
 import { MicButton } from './MicButton';
+import { ModelSelector } from './ModelSelector';
 import { getActiveAssistant, getAssistantModelEffort } from '../../lib/assistant-profile';
 import { useSpeech } from '../../hooks/useSpeech';
 import type {
@@ -597,6 +598,9 @@ export function InputArea() {
             items — sync in progress, results will improve as more data is indexed.
           </div>
         )}
+      </div>
+      <div className="mb-2 flex items-center justify-start">
+        <ModelSelector />
       </div>
       <div
         className="flex items-center gap-2 rounded-2xl px-4 py-3 transition-shadow"
