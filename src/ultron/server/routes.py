@@ -164,8 +164,11 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
     # is whitelisted before loading a file, so an HTTP header cannot select an
     # arbitrary path. Keep the prompt in the request context so both direct
     # engine and server-agent routes use the same assistant identity.
-    assistant_id = normalize_assistant_id(request.headers.get("X-Infinity-Assistant"))
-    profile_prompt = load_assistant_prompt(assistant_id)
+    assistant_header = request.headers.get("X-Infinity-Assistant")
+    assistant_id = normalize_assistant_id(assistant_header)
+    # Preserve the legacy API contract when no Infinity assistant header is
+    # supplied; the server's normal system-prompt builder remains authoritative.
+    profile_prompt = load_assistant_prompt(assistant_id) if assistant_header else ""
     if profile_prompt and request_body.messages:
         request_body.messages = [
             ChatMessage(role="system", content=profile_prompt),
