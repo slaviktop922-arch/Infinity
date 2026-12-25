@@ -1,6 +1,8 @@
 """A direct AI provider (ULTRON_PROVIDER): signatures, retries, clear errors."""
 
 import json
+import time
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -51,7 +53,15 @@ def cloud(monkeypatch):
             return client.stream(method, url, **kw)
 
         monkeypatch.setattr(ultron_brain.httpx, "stream", stream)
-        monkeypatch.setattr(ultron_brain.time, "sleep", start.slept.append)
+        monkeypatch.setattr(
+            ultron_brain,
+            "time",
+            SimpleNamespace(
+                sleep=start.slept.append,
+                time=time.time,
+                monotonic=time.monotonic,
+            ),
+        )
         monkeypatch.setattr(ultron_brain, "_prefetch", lambda *a: None)
         monkeypatch.setattr(ultron_brain, "_run_tool", lambda *a: "sunny")
         headers = {"Authorization": f"Bearer {key}"}
