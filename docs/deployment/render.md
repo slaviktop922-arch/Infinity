@@ -34,7 +34,7 @@ Keep the API key, Google client secret, and Gemini key in Render's environment s
 4. Copy the client ID and client secret into Render as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 5. Keep `INFINITY_MULTIUSER_ENABLED=true`, then redeploy the service.
 
-Google sign-in is enabled only when the feature flag, API key, client ID, client secret, and redirect URI are all present. Until then the backend keeps the multi-user routes disabled.
+Google sign-in is enabled only when the feature flag, API key, client ID, client secret, and redirect URI are all present. Until then the backend keeps the multi-user routes disabled. Keep the service at one instance: the temporary Android OAuth handoff code is held in process memory and is single-use.
 
 ## Data persistence is required for sync
 
