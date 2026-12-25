@@ -18,7 +18,7 @@ from ultron.core.events import EventBus, EventType
 from ultron.core.types import Conversation, Message, Role, ToolResult
 from ultron.engine._stubs import InferenceEngine
 
-_ALLOWED_ENGINE_OPTION_KEYS = frozenset({"num_ctx", "num_gpu"})
+_ALLOWED_ENGINE_OPTION_KEYS = frozenset({"num_ctx", "num_gpu", "reasoning_effort"})
 
 
 @dataclass(slots=True)
