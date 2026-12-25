@@ -113,7 +113,9 @@ def _attach_youtube_tools_to_agent(agent) -> list[str]:
             "call youtube_video_info. When asked to open or share a video, call "
             "youtube_open_video."
         )
-        current_prompt = getattr(agent, "_system_prompt", None)
+        current_prompt = getattr(
+            agent, "_system_prompt", None
+        )
         if isinstance(current_prompt, str) and instruction not in current_prompt:
             agent._system_prompt = (
                 current_prompt.rstrip() + "\n\n" + instruction
