@@ -2,7 +2,7 @@ import type { ModelInfo, SavingsData, ServerInfo } from '../types';
 import { serializeToolCallArguments } from './tool-call';
 import { timeZoneHeaders } from './timezone';
 import { getPhonePairKey } from './vault';
-import { accountStorageKey, setActiveAccount } from './account-storage';
+import { ACTIVE_ACCOUNT_KEY, accountStorageKey, setActiveAccount } from './account-storage';
 import { getActiveAssistant } from './assistant-profile';
 
 // ---------------------------------------------------------------------------
@@ -114,14 +114,26 @@ export const getBase = (): string => {
 // Returns '' when unset, so a keyless local server keeps working unchanged.
 export const getApiKey = (): string => {
   try {
-    const accountRaw = localStorage.getItem(accountStorageKey('openjarvis-settings'));
-    const sharedRaw = localStorage.getItem('openjarvis-settings');
-    for (const raw of [accountRaw, sharedRaw]) {
-      if (!raw) continue;
+    // Google-authenticated accounts use their HttpOnly session cookie.
+    // Never fall back to another account's legacy/shared local API key.
+    const activeAccount = localStorage.getItem(ACTIVE_ACCOUNT_KEY);
+    if (activeAccount) {
+      const accountRaw = localStorage.getItem(accountStorageKey('openjarvis-settings'));
+      if (!accountRaw) return '';
+      const parsed = JSON.parse(accountRaw);
+      return parsed.apiKey ? String(parsed.apiKey) : '';
+    }
+
+    const raw = localStorage.getItem('openjarvis-settings');
+    if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed.apiKey) return String(parsed.apiKey);
     }
   } catch {}
+  // Build-time keys remain for anonymous/local single-user deployments only.
+  if (typeof localStorage !== 'undefined' && localStorage.getItem(ACTIVE_ACCOUNT_KEY)) {
+    return '';
+  }
   if (import.meta.env.VITE_OPENJARVIS_API_KEY) {
     return import.meta.env.VITE_OPENJARVIS_API_KEY as string;
   }
