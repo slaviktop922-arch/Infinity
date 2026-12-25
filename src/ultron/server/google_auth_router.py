@@ -54,7 +54,7 @@ def _verify_google_id_token(token: str, client_id: str) -> dict[str, object]:
     try:
         claims = id_token.verify_oauth2_token(token, GoogleRequest(), client_id)
     except (GoogleAuthError, RequestException, ValueError) as exc:
-        logger.info("Google ID token verification failed (%s)", type(exc).__name__)
+        logger.info("Google sign-in validation rejected (%s)", type(exc).__name__)
         raise HTTPException(status_code=401, detail="Invalid Google sign-in") from exc
 
     if (
