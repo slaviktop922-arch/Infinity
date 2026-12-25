@@ -68,9 +68,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
         )
         if self._api_key and self._requires_auth(request.url.path):
             if google_enabled:
-                if identity is None and self._requires_google_session(
-                    request.url.path
-                ):
+                if identity is None and self._requires_google_session(request.url.path):
                     return JSONResponse(
                         {"detail": "Google sign-in required"}, status_code=401
                     )
@@ -79,9 +77,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 return JSONResponse({"detail": detail}, status_code=401)
 
         request.state.user_id = identity["sub"] if identity else None
-        request.state.user_email = (
-            identity["email"] if identity else None
-        )
+        request.state.user_email = identity["email"] if identity else None
         with tenant_context(identity["sub"] if identity else None):
             assistant_id = request.headers.get("X-Infinity-Assistant", "jarvis")
             with assistant_context(assistant_id):
@@ -233,9 +229,7 @@ def authenticate_websocket(
         _api_keys_match(credential_protocol, expected_protocol)
     )
     if google_auth_enabled(expected_key):
-        session = verify_session(
-            websocket.cookies.get(SESSION_COOKIE), expected_key
-        )
+        session = verify_session(websocket.cookies.get(SESSION_COOKIE), expected_key)
         return session is not None, selected_protocol
     return header_valid or protocol_valid, selected_protocol
 
