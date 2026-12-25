@@ -704,14 +704,16 @@ def create_app(
     app.include_router(upload_router)
     app.include_router(research_router)
     app.include_router(analytics_router)
-    from ultron import ultron_voice
     from ultron.server import app_tracker, assistant_tools
     from ultron.server.ultron_brain import ultron_router
 
     app.include_router(ultron_router)
-    # Warm voice dependencies so the first spoken reply avoids import latency.
-    ultron_voice.warm()
     if not multiuser_enabled:
+        # Local TTS dependencies are optional and are not installed on the
+        # shared web service. Keep voice warm-up in the local deployment only.
+        from ultron import ultron_voice
+
+        ultron_voice.warm()
         # Local app-usage sampling is disabled on a shared public server.
         app_tracker.start()
         # Start local reminders and the daily morning brief.
