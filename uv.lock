@@ -1905,6 +1905,9 @@ client = [
 ]
 server = [
     { name = "authlib" },
+    { name = "google-auth" },
+    { name = "google-auth-httplib2" },
+    { name = "google-auth-oauthlib" },
     { name = "certifi" },
     { name = "cyclopts" },
     { name = "exceptiongroup" },
