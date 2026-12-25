@@ -2216,7 +2216,9 @@ if _google_redirect.scheme == "https" and _google_redirect.netloc:
 
 
 def _multiuser_request(request: Request) -> bool:
-    return bool(getattr(request.app.state, "multiuser_enabled", False))
+    app = getattr(request, "app", None)
+    state = getattr(app, "state", None)
+    return bool(getattr(state, "multiuser_enabled", False))
 
 
 def _deny_shared_device_control(request: Request) -> None:
