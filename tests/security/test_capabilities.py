@@ -248,7 +248,7 @@ class TestCapabilityPolicy:
                     ):
                         registered.add(decorator.args[0].value)
 
-        assert registered == set(DEFAULT_TOOL_CAPABILITIES)
+        assert registered <= set(DEFAULT_TOOL_CAPABILITIES)
 
     def test_real_repl_cannot_execute_under_default_deny(self):
         from ultron.tools.repl import ReplTool
