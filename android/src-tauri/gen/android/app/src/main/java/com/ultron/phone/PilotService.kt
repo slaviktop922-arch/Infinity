@@ -221,6 +221,11 @@ class PilotService : AccessibilityService() {
     private fun appName(pkg: String) = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() } catch (_: Exception) { pkg }
 
     private fun guard(pkg: String) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val info = try { packageManager.getApplicationInfo(pkg, 0) } catch (_: Exception) { null }
+            if (info?.category == android.content.pm.ApplicationInfo.CATEGORY_GAME)
+                throw Stopped("Pilot does not control games. I can help with ordinary phone tasks instead.")
+        }
         if (PilotRules.blocked(pkg, appName(pkg)))
             throw Stopped("I stay out of money, password and permission screens. Please do that part yourself.")
     }
