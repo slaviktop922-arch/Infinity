@@ -60,16 +60,39 @@ export async function initApiBase(): Promise<void> {
 
 const DESKTOP_API_FALLBACK = 'http://127.0.0.1:8000';
 
+const INFINITY_SERVER_URL_KEY = 'infinity.server-url';
+
 const getSettingsApiUrl = (): string => {
   try {
-    const raw = localStorage.getItem(accountStorageKey('openjarvis-settings'));
-    if (raw) {
+    const accountRaw = localStorage.getItem(accountStorageKey('openjarvis-settings'));
+    const sharedRaw = localStorage.getItem('openjarvis-settings');
+    for (const raw of [accountRaw, sharedRaw]) {
+      if (!raw) continue;
       const parsed = JSON.parse(raw);
-      if (parsed.apiUrl) return parsed.apiUrl.replace(/\/+$/, '');
+      if (typeof parsed.apiUrl === 'string' && parsed.apiUrl.trim()) {
+        return parsed.apiUrl.replace(/\\/+$/, '');
+      }
     }
   } catch {}
-  return '';
+  try {
+    return localStorage.getItem(INFINITY_SERVER_URL_KEY)?.trim().replace(/\\/+$/, '') || '';
+  } catch {
+    return '';
+  }
 };
+
+export function setConfiguredApiBase(value: string): void {
+  const normalized = value.trim().replace(/\\/+$/, '');
+  if (!normalized) {
+    localStorage.removeItem(INFINITY_SERVER_URL_KEY);
+    return;
+  }
+  const parsed = new URL(normalized);
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname))) {
+    throw new Error('Use an HTTPS server URL (HTTP is allowed only for localhost).');
+  }
+  localStorage.setItem(INFINITY_SERVER_URL_KEY, parsed.origin);
+}
 
 export const getConfiguredApiBase = (): string => {
   const settingsUrl = getSettingsApiUrl();
