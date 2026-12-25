@@ -122,3 +122,21 @@ def test_google_session_scopes_runtime_path_by_assistant(
     assert payload["config_dir"].endswith(
         f"users/{subject_hash}/assistants/{assistant}"
     )
+
+def test_shared_ultron_exposes_only_public_tools_and_private_memory(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    _enable_google(monkeypatch)
+    monkeypatch.setenv("OPENJARVIS_API_KEY", API_KEY)
+
+    from ultron.server.ultron_brain import _all_tools, _guard_prompt
+
+    names = {
+        tool["function"]["name"]
+        for tool in _all_tools()
+    }
+    assert names == {"get_weather", "web_search", "remember", "forget", "recall"}
+    prompt = _guard_prompt().lower()
+    assert "gmail" not in prompt
+    assert "desktop" not in prompt
+    assert "device" in prompt
