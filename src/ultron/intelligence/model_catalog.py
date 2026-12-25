@@ -874,7 +874,12 @@ BUILTIN_MODELS: List[ModelSpec] = [
         supported_engines=("cloud",),
         provider="anthropic",
         requires_api_key=True,
-        metadata={"architecture": "proprietary", "pricing_input": 0.10, "pricing_output": 0.50, "url": "https://platform.claude.com/docs/en/about-claude/models"},
+        metadata={
+            "architecture": "proprietary",
+            "pricing_input": 0.10,
+            "pricing_output": 0.50,
+            "url": "https://platform.claude.com/docs/en/about-claude/models",
+        },
     ),
     ModelSpec(
         model_id="claude-sonnet-5-6",
@@ -884,7 +889,12 @@ BUILTIN_MODELS: List[ModelSpec] = [
         supported_engines=("cloud",),
         provider="anthropic",
         requires_api_key=True,
-        metadata={"architecture": "proprietary", "pricing_input": 2.00, "pricing_output": 10.00, "url": "https://platform.claude.com/docs/en/about-claude/models"},
+        metadata={
+            "architecture": "proprietary",
+            "pricing_input": 2.00,
+            "pricing_output": 10.00,
+            "url": "https://platform.claude.com/docs/en/about-claude/models",
+        },
     ),
     ModelSpec(
         model_id="claude-opus-5-6",
@@ -894,7 +904,12 @@ BUILTIN_MODELS: List[ModelSpec] = [
         supported_engines=("cloud",),
         provider="anthropic",
         requires_api_key=True,
-        metadata={"architecture": "proprietary", "pricing_input": 4.00, "pricing_output": 20.00, "url": "https://platform.claude.com/docs/en/about-claude/models"},
+        metadata={
+            "architecture": "proprietary",
+            "pricing_input": 4.00,
+            "pricing_output": 20.00,
+            "url": "https://platform.claude.com/docs/en/about-claude/models",
+        },
     ),
     ModelSpec(
         model_id="claude-fable-5-2",
@@ -904,7 +919,12 @@ BUILTIN_MODELS: List[ModelSpec] = [
         supported_engines=("cloud",),
         provider="anthropic",
         requires_api_key=True,
-        metadata={"architecture": "proprietary", "pricing_input": 8.00, "pricing_output": 40.00, "url": "https://platform.claude.com/docs/en/about-claude/models"},
+        metadata={
+            "architecture": "proprietary",
+            "pricing_input": 8.00,
+            "pricing_output": 40.00,
+            "url": "https://platform.claude.com/docs/en/about-claude/models",
+        },
     ),
     # -----------------------------------------------------------------------
     # Cloud models — MiniMax
