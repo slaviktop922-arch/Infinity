@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScanLine, Sparkles, X } from 'lucide-react';
 import { cloudNames, pcKeys } from '../lib/brain';
-import { getConfiguredApiBase, setConfiguredApiBase } from '../lib/api';
+import { getConfiguredApiBase, setConfiguredApiBase, signOutInfinity } from '../lib/api';
+import { getActiveAccountEmail } from '../lib/account-storage';
+import { toast } from 'sonner';
 import { readQr, type PhoneLink } from '../lib/phone';
 import { linkCode, parseTailnetAddress, qr, readLinkCode } from '../lib/qr';
 import { CAM_CSS, openCam } from './PhoneVision';
@@ -50,6 +52,19 @@ export function PhoneLinkSettings(p: {
   const [linkError, setLinkError] = useState('');
   const [infinityServerUrl, setInfinityServerUrl] = useState(() => getConfiguredApiBase());
   const [infinityServerMessage, setInfinityServerMessage] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
+  const accountEmail = getActiveAccountEmail();
+  const handleInfinitySignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOutInfinity();
+      window.location.reload();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not sign out.');
+      setSigningOut(false);
+    }
+  };
   const saveInfinityServer = () => {
     try {
       setConfiguredApiBase(infinityServerUrl);
@@ -89,6 +104,14 @@ export function PhoneLinkSettings(p: {
       </label>
       <button className="jv-reset jv-go" onClick={saveInfinityServer}>Save Infinity server</button>
       {infinityServerMessage && <p className="jv-hint" role="status">{infinityServerMessage}</p>}
+      {accountEmail && (
+        <>
+          <p className="jv-hint">Signed in as {accountEmail}</p>
+          <button className="jv-reset" onClick={() => { void handleInfinitySignOut(); }} disabled={signingOut}>
+            {signingOut ? 'Signing out…' : 'Sign out of Infinity'}
+          </button>
+        </>
+      )}
     </fieldset>
     <fieldset>
       <legend>How Ultron runs</legend>
