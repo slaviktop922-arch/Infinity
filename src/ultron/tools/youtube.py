@@ -208,7 +208,9 @@ class YouTubeSearchTool(BaseTool):
                 )
             return ToolResult(
                 tool_name=self.tool_id,
-                content=f"Результаты поиска YouTube: {query}\n\n" + "\n\n".join(results),
+                content=(
+                    f"Результаты поиска YouTube: {query}\n\n" + "\n\n".join(results)
+                ),
                 metadata={"query": query, "count": len(results)},
             )
         except httpx.HTTPError as exc:
