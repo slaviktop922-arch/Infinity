@@ -6,6 +6,7 @@
  * unchanged so existing flows and Vitest suites work without Tauri.
  */
 import { invoke } from '@tauri-apps/api/core';
+import { accountStorageKey } from './account-storage';
 
 export const LINK_STORAGE = 'ultron.phone';
 export const PC_KEYS_STORAGE = 'ultron.phone.pckeys';
