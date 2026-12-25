@@ -11,7 +11,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ultron.core.paths import get_config_dir, get_tenant_subject
 from ultron.security.file_utils import secure_create
@@ -19,8 +19,8 @@ from ultron.security.file_utils import secure_create
 
 class SyncState(BaseModel):
     version: int = 1
-    settings: dict[str, Any] = {}
-    conversations: dict[str, Any] = {}
+    settings: dict[str, Any] = Field(default_factory=dict)
+    conversations: dict[str, Any] = Field(default_factory=dict)
     activeId: str | None = None
     updatedAt: str | None = None
 
