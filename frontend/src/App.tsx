@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, useLayoutEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router';
 import { Layout } from './components/Layout';
 import { ChatPage } from './pages/ChatPage';
@@ -14,6 +14,7 @@ import { SetupScreen } from './components/SetupScreen';
 import { Toaster } from './components/ui/sonner';
 import { useAppStore } from './lib/store';
 import { setActiveAssistant } from './lib/assistant-profile';
+import { startCrossDeviceSync } from './lib/sync';
 import { fetchModels, fetchServerInfo, fetchSavings, submitSavings, isTauri } from './lib/api';
 import { OptInModal } from './components/OptInModal';
 import { UpdateChecker } from './components/Desktop/UpdateChecker';
@@ -22,8 +23,16 @@ import { offerAnalyticsChoice } from './lib/analytics-invitation';
 
 export default function App() {
   const location = useLocation();
-  useEffect(() => {
+  useLayoutEffect(() => {
     setActiveAssistant(location.pathname.startsWith('/ultron') ? 'ultron' : 'jarvis');
+  }, [location.pathname]);
+  useEffect(() => {
+    if (location.pathname.startsWith('/ultron')) return;
+    let stop: (() => void) | undefined;
+    void startCrossDeviceSync().then((cleanup) => { stop = cleanup; }).catch((error) => {
+      console.warn('Infinity cross-device sync is unavailable:', error);
+    });
+    return () => stop?.();
   }, [location.pathname]);
   const [setupDone, setSetupDone] = useState(!isTauri());
   const handleSetupReady = useCallback(() => {
