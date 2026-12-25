@@ -12,5 +12,6 @@ def test_video_id_accepts_id_and_supported_urls():
 
 def test_video_id_rejects_untrusted_or_malformed_urls():
     assert _video_id("https://example.com/watch?v=dQw4w9WgXcQ") is None
+    assert _video_id("https://notyoutube.com/watch?v=dQw4w9WgXcQ") is None
     assert _video_id("not-a-video-id") is None
     assert _video_id("https://youtube.com/watch?v=bad") is None
