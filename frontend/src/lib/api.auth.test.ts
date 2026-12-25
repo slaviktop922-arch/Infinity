@@ -109,6 +109,7 @@ describe('managed agent channels', () => {
       'https://ultron.example/v1/managed-agents/agent-1/channels',
       {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           Authorization: 'Bearer test-key',
@@ -131,7 +132,7 @@ describe('managed agent channels', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       'https://ultron.example/v1/managed-agents/agent-1/channels/binding-1',
-      { method: 'DELETE', headers: { Authorization: 'Bearer test-key', 'X-Infinity-Assistant': 'jarvis' } },
+      { method: 'DELETE', credentials: 'include', headers: { Authorization: 'Bearer test-key', 'X-Infinity-Assistant': 'jarvis' } },
     );
   });
 });
@@ -151,7 +152,7 @@ describe('tool credentials', () => {
     });
     expect(fetchMock).toHaveBeenCalledWith(
       '/v1/tools/web_search/credentials/status',
-      { headers: { 'X-Infinity-Assistant': 'jarvis' } },
+      { credentials: 'include', headers: { 'X-Infinity-Assistant': 'jarvis' } },
     );
   });
 
@@ -165,6 +166,7 @@ describe('tool credentials', () => {
 
     expect(fetchMock).toHaveBeenCalledWith('/v1/tools/web_search/credentials', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json', 'X-Infinity-Assistant': 'jarvis' },
       body: JSON.stringify({ TAVILY_API_KEY: 'tvly-test' }),
     });
@@ -178,7 +180,7 @@ describe('tool credentials', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       '/v1/tools/web_search/credentials/TAVILY_API_KEY',
-      { method: 'DELETE', headers: { 'X-Infinity-Assistant': 'jarvis' } },
+      { method: 'DELETE', credentials: 'include', headers: { 'X-Infinity-Assistant': 'jarvis' } },
     );
   });
 });
