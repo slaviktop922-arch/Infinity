@@ -23,6 +23,6 @@ def test_plugin_environment_flag_is_supported(monkeypatch, tmp_path):
 def test_bundled_youtube_skill_has_frontmatter():
     skill = Path(__file__).parents[2] / "src/ultron/skills/data/youtube-agent/SKILL.md"
     content = skill.read_text(encoding="utf-8")
-    assert content.startswith("---\\n")
+    assert content.startswith("---\n")
     assert "name: youtube-agent" in content
     assert "youtube_search" in content
