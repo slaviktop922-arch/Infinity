@@ -221,6 +221,11 @@ def authenticate_websocket(
     protocol_valid = bool(credential_protocol and expected_protocol) and (
         _api_keys_match(credential_protocol, expected_protocol)
     )
+    if google_auth_enabled(expected_key):
+        session = verify_session(
+            websocket.cookies.get(SESSION_COOKIE), expected_key
+        )
+        return session is not None, selected_protocol
     return header_valid or protocol_valid, selected_protocol
 
 
