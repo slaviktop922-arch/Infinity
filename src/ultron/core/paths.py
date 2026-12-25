@@ -30,11 +30,56 @@ REVIEW.md's no-silent-failure discipline.
 
 from __future__ import annotations
 
+import hashlib
 import os
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
+from typing import Iterator
 
 _DEFAULT_DIR_NAME = ".openjarvis"
 _XDG_SUBDIR_NAME = "openjarvis"
+_tenant_subject: ContextVar[str | None] = ContextVar("infinity_tenant_subject", default=None)
+_assistant_id: ContextVar[str] = ContextVar("infinity_assistant_id", default="jarvis")
+_SUPPORTED_ASSISTANTS = frozenset({"jarvis", "ultron"})
+
+
+@contextmanager
+def tenant_context(subject: str | None) -> Iterator[None]:
+    """Bind the authenticated Google subject to this request context."""
+    normalized = subject.strip() if subject else ""
+    if subject is not None and not normalized:
+        raise ValueError("Tenant subject must not be empty")
+    token = _tenant_subject.set(normalized or None)
+    try:
+        yield
+    finally:
+        _tenant_subject.reset(token)
+
+
+@contextmanager
+def assistant_context(assistant_id: str | None) -> Iterator[None]:
+    """Bind one validated assistant identity to this request context."""
+    candidate = (assistant_id or "jarvis").strip().lower()
+    normalized = candidate if candidate in _SUPPORTED_ASSISTANTS else "jarvis"
+    token = _assistant_id.set(normalized)
+    try:
+        yield
+    finally:
+        _assistant_id.reset(token)
+
+
+def get_tenant_subject() -> str | None:
+    return _tenant_subject.get()
+
+
+def get_assistant_id() -> str:
+    return _assistant_id.get()
+
+
+def get_tenant_scope() -> str | None:
+    subject = get_tenant_subject()
+    return f"{subject}:{get_assistant_id()}" if subject else None
 
 
 class ConfigurationError(RuntimeError):
@@ -80,23 +125,24 @@ def _reject_source_tree(path: Path) -> Path:
 
 
 def get_config_dir() -> Path:
-    """Resolve Ultron' single root directory, honoring env overrides.
-
-    Precedence: ``$OPENJARVIS_HOME`` > ``$XDG_DATA_HOME/openjarvis`` >
-    ``~/.openjarvis``. The result is always absolute and is rejected if it
-    falls inside the Ultron source tree.
-    """
+    """Resolve the user's config root, then isolate Google account + assistant."""
     env_home = os.environ.get("OPENJARVIS_HOME")
     if env_home:
-        resolved = Path(env_home).expanduser().resolve()
-        return _reject_source_tree(resolved)
+        root = _reject_source_tree(Path(env_home).expanduser().resolve())
+    else:
+        xdg_data = os.environ.get("XDG_DATA_HOME")
+        if xdg_data:
+            root = _reject_source_tree(
+                (Path(xdg_data).expanduser() / _XDG_SUBDIR_NAME).resolve()
+            )
+        else:
+            root = (Path.home() / _DEFAULT_DIR_NAME).resolve()
 
-    xdg_data = os.environ.get("XDG_DATA_HOME")
-    if xdg_data:
-        resolved = (Path(xdg_data).expanduser() / _XDG_SUBDIR_NAME).resolve()
-        return _reject_source_tree(resolved)
-
-    return (Path.home() / _DEFAULT_DIR_NAME).resolve()
+    subject = get_tenant_subject()
+    if subject:
+        tenant_hash = hashlib.sha256(subject.encode("utf-8")).hexdigest()
+        root = root / "users" / tenant_hash / "assistants" / get_assistant_id()
+    return _reject_source_tree(root)
 
 
 def get_config_path() -> Path:
