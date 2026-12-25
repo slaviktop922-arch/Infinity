@@ -8,6 +8,8 @@
 
 **Jarvis and Ultron remain separate assistants.** Switching between them does not combine their personalities or conversation histories. The Android app keeps the existing Ultron-first interface while the combined desktop experience is developed.
 
+> **Integration status: early development.** The current branch establishes separate assistant profiles and chat routing. Jarvis-specific integrations and feature parity are still being migrated and tested; do not treat this first stage as a finished combined release.
+
 > 🎉 **New: Ultron is on your phone.** Ultron for Android 1.0.4 is out as a test version. **[Download the APK and see what's new](https://github.com/codeWithNitish01/OpenUltron/releases/tag/android-v1.0.4-test)**
 
 | 💻 **On your PC** | 📱 **On your phone** |
