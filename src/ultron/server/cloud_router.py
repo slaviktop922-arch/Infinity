@@ -243,7 +243,7 @@ async def _stream_anthropic(
             json=payload,
             headers={
                 "x-api-key": api_key,
-                "anthropic-version": "2023-06-01",
+                "anthropic-version": "2026-10-21",
                 "Content-Type": "application/json",
             },
         ) as resp:
