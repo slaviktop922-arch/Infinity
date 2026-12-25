@@ -2,7 +2,7 @@
 
 Infinity uses one Render web service for the web app, FastAPI backend, Google OAuth endpoints, and cross-device sync. You do **not** need a separate Render service just for Google login or sync.
 
-Create a **new** service from the `slaviktop922-arch/Infinity` repository and this repository's `render.yaml`. Leave your existing OpenUltron Render service unchanged; the new service is separate and has its own API key and environment variables.
+Create a **new** service from the `slaviktop922-arch/Infinity` repository and this repository's `render.yaml`. Do not create a separate Render service for Google login or sync. Leave your existing OpenUltron Render service unchanged; the new service is separate and has its own API key and environment variables.
 
 ## Environment variables
 
