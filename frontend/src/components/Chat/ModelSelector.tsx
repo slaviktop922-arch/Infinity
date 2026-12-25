@@ -62,7 +62,11 @@ export function ModelSelector() {
   const otherModels = useMemo(
     () => models
       .filter((model) => model.id.startsWith('claude-') && !PRIMARY_MODELS.some((primary) => primary.id === model.id))
-      .sort((a, b) => modelName(a.id).localeCompare(modelName(b.id))),
+      .sort((a, b) => {
+        const familyRank = (id: string) => id.includes('fable') ? 0 : id.includes('opus') ? 1 : id.includes('sonnet') ? 2 : id.includes('haiku') ? 3 : 4;
+        const family = familyRank(a.id) - familyRank(b.id);
+        return family || modelName(b.id).localeCompare(modelName(a.id), undefined, { numeric: true });
+      }),
     [models],
   );
 
