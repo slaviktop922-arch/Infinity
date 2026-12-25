@@ -8,6 +8,11 @@ on:
     tags:
       - "v*"
 
+# Keep only the newest APK build for each branch/tag.
+concurrency:
+  group: infinity-android-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
