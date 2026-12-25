@@ -35,9 +35,9 @@ class TenantContextMiddleware:
         state = scope.setdefault("state", {})
         state["user_id"] = identity["sub"] if identity else None
         state["user_email"] = identity["email"] if identity else None
-        assistant_id = headers.get(
-            b"x-infinity-assistant", b"jarvis"
-        ).decode("ascii", "ignore")
+        assistant_id = headers.get(b"x-infinity-assistant", b"jarvis").decode(
+            "ascii", "ignore"
+        )
         with tenant_context(identity["sub"] if identity else None):
             with assistant_context(assistant_id):
                 await self.app(scope, receive, send)
