@@ -2198,7 +2198,7 @@ _ALLOWED_ORIGINS = (
         for o in os.environ.get("ULTRON_ALLOWED_ORIGINS", _HUD_ORIGINS).split(",")
         if o.strip()
     }
-    | {"http://tauri.localhost"}
+    | {"http://tauri.localhost", "https://appassets.androidplatform.net"}
     | (
         {"https://openultron.onrender.com"}
         if os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower()
