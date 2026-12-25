@@ -195,3 +195,39 @@ class TestLegacyConstantsHonorEnv:
         real_home = (Path.home() / ".openjarvis").resolve()
         assert DEFAULT_CONFIG_DIR != real_home
         assert "OPENJARVIS_CONFIG" not in os.environ
+
+
+class TestInfinityAccountAssistantIsolation:
+    def test_runtime_storage_is_separate_for_each_account_and_assistant(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import hashlib
+
+        _clear_env(monkeypatch)
+        monkeypatch.setenv("OPENJARVIS_HOME", str(tmp_path / "infinity"))
+        subject = "google-subject-123"
+        account_hash = hashlib.sha256(subject.encode("utf-8")).hexdigest()
+        root = (tmp_path / "infinity").resolve()
+
+        with paths.tenant_context(subject), paths.assistant_context("jarvis"):
+            jarvis = paths.get_config_dir()
+        with paths.tenant_context(subject), paths.assistant_context("ultron"):
+            ultron = paths.get_config_dir()
+        with paths.tenant_context("another-google-subject"), paths.assistant_context("jarvis"):
+            other_account = paths.get_config_dir()
+
+        expected_account = root / "users" / account_hash / "assistants"
+        assert jarvis == expected_account / "jarvis"
+        assert ultron == expected_account / "ultron"
+        assert other_account != jarvis
+        assert len({jarvis, ultron, other_account}) == 3
+
+    def test_unknown_assistant_falls_back_to_jarvis(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _clear_env(monkeypatch)
+        monkeypatch.setenv("OPENJARVIS_HOME", str(tmp_path / "infinity"))
+        with paths.tenant_context("google-subject-123"), paths.assistant_context("../outside"):
+            resolved = paths.get_config_dir()
+        assert resolved.name == "jarvis"
+        assert "assistants" in resolved.parts
