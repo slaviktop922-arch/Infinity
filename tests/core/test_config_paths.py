@@ -213,7 +213,10 @@ class TestInfinityAccountAssistantIsolation:
             jarvis = paths.get_config_dir()
         with paths.tenant_context(subject), paths.assistant_context("ultron"):
             ultron = paths.get_config_dir()
-        with paths.tenant_context("another-google-subject"), paths.assistant_context("jarvis"):
+        with (
+            paths.tenant_context("another-google-subject"),
+            paths.assistant_context("jarvis"),
+        ):
             other_account = paths.get_config_dir()
 
         expected_account = root / "users" / account_hash / "assistants"
@@ -227,7 +230,10 @@ class TestInfinityAccountAssistantIsolation:
     ) -> None:
         _clear_env(monkeypatch)
         monkeypatch.setenv("OPENJARVIS_HOME", str(tmp_path / "infinity"))
-        with paths.tenant_context("google-subject-123"), paths.assistant_context("../outside"):
+        with (
+            paths.tenant_context("google-subject-123"),
+            paths.assistant_context("../outside"),
+        ):
             resolved = paths.get_config_dir()
         assert resolved.name == "jarvis"
         assert "assistants" in resolved.parts
