@@ -37,4 +37,11 @@ describe('per-assistant learning feedback', () => {
     expect(isLearningEnabled('jarvis')).toBe(true);
     expect(recordLearningFeedback({ messageId: 'm2', prompt: '', answer: 'a', rating: 'helpful', assistant: 'ultron' })).toBe(false);
   });
+  it('stores written corrections separately for the selected assistant', () => {
+    vi.stubGlobal('localStorage', storage);
+    expect(recordLearningCorrection({ messageId: 'u2', prompt: 'q', answer: 'wrong', correction: '  right answer  ', assistant: 'ultron' })).toBe(true);
+    expect(getLearningFeedback('ultron')[0].correction).toBe('right answer');
+    expect(getLearningFeedback('jarvis')).toHaveLength(0);
+  });
+
 });
