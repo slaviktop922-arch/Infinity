@@ -224,8 +224,6 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
                 )
                 # Rebuild after identity/context merging so downstream engine
                 # adapters always receive exactly one system message.
-                from ultron.server.models import ChatMessage
-
                 new_msgs = []
                 for msg in enriched:
                     new_msgs.append(
