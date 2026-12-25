@@ -525,7 +525,7 @@ _GUARD_BUGBOUNTY = (
 )
 _GUARD_OUTRO = (
     "You can change your own code: when the user wants something added, changed or fixed in "
-    "Ultron itself (a button, the desktop app, the HUD, your voice, your tools, how you behave), "
+    "Ultron itself (a button, the PC app, the HUD, your voice, your tools, how you behave), "
     "call self_dev action=start with their request; never say you can't change yourself. "
     "Extra wishes for a change already started go in self_dev action=note. Every change "
     "already follows ponytail and the Karpathy guidelines (minimal, surgical). After a "
