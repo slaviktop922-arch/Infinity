@@ -619,7 +619,8 @@ def _modules() -> tuple[Any, ...]:
 
         safe_memory_names = frozenset({"remember", "forget", "recall"})
         safe_memory_tools = [
-            tool for tool in assistant_tools.TOOLS
+            tool
+            for tool in assistant_tools.TOOLS
             if tool.get("function", {}).get("name") in safe_memory_names
         ]
         return (
@@ -638,7 +639,9 @@ def _modules() -> tuple[Any, ...]:
         sentinel_mode,
         self_dev,
     ]
-    if not _multiuser_server_enabled() and os.environ.get("OPENJARVIS_WEB_DEPLOYMENT", "").strip().lower() in (
+    if not _multiuser_server_enabled() and os.environ.get(
+        "OPENJARVIS_WEB_DEPLOYMENT", ""
+    ).strip().lower() in (
         "1",
         "true",
         "yes",
@@ -664,7 +667,8 @@ def _all_tools() -> list[dict[str, Any]]:
         # explicit per-account OAuth grants; server-wide credentials are unsafe.
         safe_core_names = frozenset({"get_weather", "web_search"})
         core_tools = [
-            tool for tool in TOOLS
+            tool
+            for tool in TOOLS
             if tool.get("function", {}).get("name") in safe_core_names
         ]
     else:
@@ -1923,7 +1927,11 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
 
     from ultron.server import pilot_mode
 
-    if not _multiuser_server_enabled() and pilot_mode.active() and desktop_control_enabled():
+    if (
+        not _multiuser_server_enabled()
+        and pilot_mode.active()
+        and desktop_control_enabled()
+    ):
         yield from pilot_mode.run(conv, last)
         return
 
