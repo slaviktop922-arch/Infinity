@@ -2,7 +2,6 @@ import type { ModelInfo, SavingsData, ServerInfo } from '../types';
 import { serializeToolCallArguments } from './tool-call';
 import { timeZoneHeaders } from './timezone';
 import { getPhonePairKey } from './vault';
-import { getActiveAssistant } from './assistant-profile';
 
 // ---------------------------------------------------------------------------
 // Supabase config
@@ -114,8 +113,6 @@ export const authHeaders = (
   // Phone link (Android app only): lets the paired phone reach the PC (lib/phone.ts).
   const phone = getPhonePairKey();
   if (phone) h['X-Ultron-Phone'] = phone;
-  // Keep the two Infinity identities distinct on every API request.
-  h['X-Infinity-Assistant'] = getActiveAssistant();
   return h;
 };
 
