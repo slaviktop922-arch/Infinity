@@ -10,14 +10,14 @@ fastapi = pytest.importorskip("fastapi")
 from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ultron.core.paths import get_config_dir
-from ultron.server.auth_middleware import AuthMiddleware
+from ultron.core.paths import get_config_dir  # noqa: E402
+from ultron.server.auth_middleware import AuthMiddleware  # noqa: E402
 from ultron.server.auth_sessions import (
     SESSION_COOKIE,
     google_auth_enabled,
     issue_session,
     verify_session,
-)
+)  # noqa: E402
 
 
 API_KEY = "infinity-test-api-key"
