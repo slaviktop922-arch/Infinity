@@ -2,7 +2,6 @@ import { useRef, useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { MessageBubble } from './MessageBubble';
 import { InputArea } from './InputArea';
-import { ModelSelector } from './ModelSelector';
 import { StreamingDots } from './StreamingDots';
 import { useAppStore } from '../../lib/store';
 import { shouldAutoplayFinishedReply, useTtsStore } from '../../lib/tts';
@@ -136,8 +135,7 @@ export function ChatArea() {
   return (
     <div className="flex flex-col h-full">
       {/* Model selector and system panel */}
-      <div className="flex items-center justify-between gap-3 px-3 py-1.5 shrink-0">
-        <ModelSelector />
+      <div className="flex items-center justify-end px-3 py-1.5 shrink-0">
         <button
           onClick={toggleSystemPanel}
           className="p-1.5 rounded-md transition-colors cursor-pointer"
