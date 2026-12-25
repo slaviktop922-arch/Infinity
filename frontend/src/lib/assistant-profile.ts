@@ -43,7 +43,7 @@ export function setAssistantModelPreference(assistant: AssistantId, model: strin
 }
 
 const isModelEffort = (value: string | null): value is ModelEffort =>
-  value === 'low' || value === 'medium' || value === 'high' || value === 'max';
+  value === 'low' || value === 'medium' || value === 'high' || value === 'xhigh' || value === 'max';
 
 export function getAssistantModelEffort(assistant: AssistantId): ModelEffort {
   if (typeof localStorage === 'undefined') return 'medium';
