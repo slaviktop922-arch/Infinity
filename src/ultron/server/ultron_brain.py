@@ -1884,7 +1884,7 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
 
     from ultron.server import pilot_mode
 
-    if pilot_mode.active() and desktop_control_enabled():
+    if not _multiuser_server_enabled() and pilot_mode.active() and desktop_control_enabled():
         yield from pilot_mode.run(conv, last)
         return
 
@@ -2430,6 +2430,7 @@ def ultron_set_accessibility(req: _Accessibility, request: Request) -> dict[str,
 @ultron_router.get("/v1/ultron/actions")
 def ultron_actions(request: Request, limit: int = 100) -> dict[str, Any]:
     _check(request)
+    _deny_shared_device_control(request)
     return {"actions": recent_actions(limit)}
 
 
@@ -2437,6 +2438,7 @@ def ultron_actions(request: Request, limit: int = 100) -> dict[str, Any]:
 def ultron_bugbounty(request: Request) -> dict[str, Any]:
     """Active bug-bounty session and its findings, for the HUD panel. Read-only."""
     _check(request)
+    _deny_shared_device_control(request)
     if not _bugbounty_enabled():
         return {"active": None, "disabled": True}
     from ultron.server import bugbounty
@@ -2561,6 +2563,7 @@ def machine_stats(sample: float | None = None) -> dict[str, Any]:
 def ultron_stats(request: Request) -> dict[str, Any]:
     """Live stats plus the self test and system check, for the HUD. Read-only."""
     _check(request)
+    _deny_shared_device_control(request)
     from ultron.server import self_dev
 
     return {
@@ -2595,6 +2598,7 @@ def ultron_voice(request: Request) -> dict[str, Any]:
 async def ultron_voice_learn(request: Request) -> dict[str, Any]:
     """Learn the owner's voice from the recorded lines (multipart, one file each)."""
     _check(request)
+    _deny_shared_device_control(request)
     import asyncio
     import io
 
