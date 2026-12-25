@@ -313,7 +313,7 @@ class PilotService : AccessibilityService() {
             val want = name.trim().lowercase()
             val (label, pkg) = apps.firstOrNull { it.first.lowercase() == want } ?: apps.filter { want in it.first.lowercase() || it.first.lowercase() in want }.maxByOrNull { it.first.length }
                 ?: return "no app called \"$name\" on this phone"
-            if (PilotRules.blocked(pkg, label)) throw Stopped("I stay out of money, password and permission apps. Please open $label yourself.")
+            guard(pkg)
             packageManager.getLaunchIntentForPackage(pkg) ?: return "$label can't be opened"
         }
         check()
