@@ -219,7 +219,7 @@ def create_google_auth_router(api_key: str) -> APIRouter:
                 token_response.raise_for_status()
                 token_body = token_response.json()
         except (httpx.HTTPError, ValueError) as exc:
-            logger.warning("Google OAuth code exchange failed: %s", exc)
+            logger.warning("Google OAuth code exchange failed (%s)", type(exc).__name__)
             raise HTTPException(
                 status_code=502,
                 detail="Google sign-in could not be completed",
