@@ -396,6 +396,10 @@ class PilotService : AccessibilityService() {
             this.text = b
             isAllCaps = false
             filterTouchesWhenObscured = true
+            if (b == "STOP") {
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#E53935"))
+                setTextColor(Color.WHITE)
+            }
             setOnClickListener { if (b == "STOP") halt("You pressed STOP, so I stopped.") else answers.offer(b == "Yes") }
         })
     }
