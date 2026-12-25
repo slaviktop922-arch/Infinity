@@ -1,4 +1,5 @@
 """Persistent opt-in state for the bundled YouTube Agent plugin."""
+
 from __future__ import annotations
 
 import json
@@ -21,7 +22,10 @@ def is_enabled() -> bool:
         return data.get("enabled") is True
     except (OSError, ValueError, TypeError):
         return os.environ.get("OPENJARVIS_YOUTUBE_AGENT", "").strip().lower() in {
-            "1", "true", "yes", "on"
+            "1",
+            "true",
+            "yes",
+            "on",
         }
 
 
