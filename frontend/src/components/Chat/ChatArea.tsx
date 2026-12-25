@@ -236,6 +236,7 @@ export function ChatArea() {
                 <MessageBubble
                   key={msg.id}
                   message={msg}
+                  learningPrompt={messages.slice(0, i).reverse().find((item) => item.role === 'user')?.content ?? ''}
                   isLive={isLastAssistant && isCurrentChatStreaming}
                 />
               );
