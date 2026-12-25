@@ -216,6 +216,7 @@ async def _stream_anthropic(
     messages: Sequence[Message],
     temperature: float,
     max_tokens: int,
+    reasoning_effort: str | None = None,
 ) -> AsyncIterator[str]:
     keys = _load_keys()
     api_key = keys.get("ANTHROPIC_API_KEY", "")
@@ -232,6 +233,8 @@ async def _stream_anthropic(
     }
     if system_text:
         payload["system"] = system_text
+    if reasoning_effort in {"low", "medium", "high", "xhigh", "max"}:
+        payload["output_config"] = {"effort": reasoning_effort}
 
     async with httpx.AsyncClient(timeout=180) as client:
         async with client.stream(
@@ -383,6 +386,7 @@ async def stream_cloud(
     messages: Sequence[Message],
     temperature: float = 0.7,
     max_tokens: int = 1024,
+    reasoning_effort: str | None = None,
 ) -> AsyncIterator[str]:
     """Stream tokens from a cloud provider for the given model."""
     provider = get_provider(model)
@@ -392,7 +396,9 @@ async def stream_cloud(
             yield token
 
     elif provider == "anthropic":
-        async for token in _stream_anthropic(model, messages, temperature, max_tokens):
+        async for token in _stream_anthropic(
+            model, messages, temperature, max_tokens, reasoning_effort=reasoning_effort
+        ):
             yield token
 
     elif provider == "google":
