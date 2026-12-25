@@ -41,8 +41,10 @@ it('stores model and effort independently for Jarvis and Ultron', () => {
   setAssistantModelPreference('ultron', 'claude-opus-5-6');
   setAssistantModelEffort('jarvis', 'low');
   setAssistantModelEffort('ultron', 'high');
+  setAssistantModelEffort('jarvis', 'xhigh');
   expect(getAssistantModelPreference('jarvis')).toBe('claude-sonnet-5-6');
   expect(getAssistantModelPreference('ultron')).toBe('claude-opus-5-6');
   expect(getAssistantModelEffort('jarvis')).toBe('low');
   expect(getAssistantModelEffort('ultron')).toBe('high');
+  expect(getAssistantModelEffort('jarvis')).toBe('xhigh');
 });
