@@ -141,7 +141,7 @@ describe('tool credentials', () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ TAVILY_API_KEY: true }), {
         status: 200,
-        headers: { 'Content-Type': 'application/json', 'X-Infinity-Assistant': 'jarvis' },
+        headers: { 'Content-Type': 'application/json' },
       }),
     );
     const { fetchToolCredentialStatus } = await freshApi();
@@ -165,7 +165,7 @@ describe('tool credentials', () => {
 
     expect(fetchMock).toHaveBeenCalledWith('/v1/tools/web_search/credentials', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Infinity-Assistant': 'jarvis' },
       body: JSON.stringify({ TAVILY_API_KEY: 'tvly-test' }),
     });
   });
