@@ -746,7 +746,9 @@ def serve(
             try:
                 close_manager()
             except Exception:
-                logger.warning("Could not close the single-user agent manager", exc_info=True)
+                logger.warning(
+                    "Could not close the single-user agent manager", exc_info=True
+                )
         agent_manager = None
         logger.info("Infinity multi-user mode: shared agent scheduler disabled")
 
