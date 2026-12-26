@@ -32,12 +32,13 @@ class InfinityUpdatesPlugin(private val activity: Activity) : Plugin(activity) {
     private val work = Executors.newSingleThreadExecutor()
     private val apkFile get() = File(activity.cacheDir, "infinity-update.apk")
 
+    @Suppress("DEPRECATION")
     @Command
     fun version(invoke: Invoke) {
         val info = activity.packageManager.getPackageInfo(activity.packageName, 0)
         val result = JSObject()
         result.put("versionName", info.versionName ?: "0.0.0")
-        result.put("versionCode", if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong())
+        result.put("versionCode", if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong())
         invoke.resolve(result)
     }
 
