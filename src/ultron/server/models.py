@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -26,6 +26,7 @@ class ChatCompletionRequest(BaseModel):
     messages: List[ChatMessage]
     temperature: float = 0.7
     max_tokens: int = 1024
+    reasoning_effort: Optional[Literal["low", "medium", "high", "xhigh", "max"]] = None
     stream: bool = False
     tools: Optional[List[Dict[str, Any]]] = None
 

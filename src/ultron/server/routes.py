@@ -543,6 +543,8 @@ def _handle_direct(
     kwargs: dict[str, Any] = {}
     if req.tools:
         kwargs["tools"] = req.tools
+    if req.reasoning_effort:
+        kwargs["reasoning_effort"] = req.reasoning_effort
     if bus:
         from ultron.telemetry.instrumented_engine import InstrumentedEngine
         from ultron.telemetry.wrapper import instrumented_generate
@@ -699,6 +701,8 @@ def _handle_agent(
         original_model = agent._model
         if model:
             agent._model = model
+        # Keep request-only reasoning controls out of persistent engine options:
+        # those options are restricted to backend configuration keys.
         try:
             if trace_store is not None:
                 from ultron.traces.collector import TraceCollector
@@ -1049,7 +1053,11 @@ async def _handle_stream(
             # is_cloud attribute.
             if use_cloud:
                 token_iter = stream_cloud(
-                    model, messages, req.temperature, req.max_tokens
+                    model,
+                    messages,
+                    req.temperature,
+                    req.max_tokens,
+                    reasoning_effort=req.reasoning_effort,
                 )
             else:
                 # Use engine.stream() by default (preserves mock-engine
@@ -1079,6 +1087,11 @@ async def _handle_stream(
                         model=model,
                         temperature=req.temperature,
                         max_tokens=req.max_tokens,
+                        **(
+                            {"reasoning_effort": req.reasoning_effort}
+                            if req.reasoning_effort
+                            else {}
+                        ),
                     )
             async for token in token_iter:
                 full_content += token

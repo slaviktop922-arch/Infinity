@@ -3,6 +3,7 @@ import type React from 'react';
 import { useNavigate } from 'react-router';
 import { SPEECH_LANGUAGES } from '../lib/speech-languages';
 import { useAppStore } from '../lib/store';
+import { setActiveAssistant } from '../lib/assistant-profile';
 import { accountStorageKey } from '../lib/account-storage';
 import { ChevronDown, Crosshair, Eye, History, LayoutGrid, Mic, MicOff, Send, Settings2, Square, X } from 'lucide-react';
 import { authHeaders, isTauri, synthesizeSpeech, transcribeAudio } from '../lib/api';
@@ -2258,6 +2259,9 @@ export function UltronPage() {
                 <X size={18} />
               </button>
             </div>
+            <button className="jv-reset" onClick={() => { setActiveAssistant('jarvis'); setShowSettings(false); navigate('/'); }}>
+              Go to Jarvis
+            </button>
 
             {onPhone() && (
               <PhoneLinkSettings link={phoneLink} linked={link === 'synced'} onChange={setPhoneLink} onSave={savePhoneLink} onScan={() => (setVision(false), setScan(true))}

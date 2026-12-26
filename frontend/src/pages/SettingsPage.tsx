@@ -19,6 +19,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useAppStore, type ThemeMode } from '../lib/store';
+import { useNavigate } from 'react-router';
 import { authHeaders } from '../lib/api';
 import { deviceTimeZone, listTimeZones, resolveTimeZone, utcOffsetLabel } from '../lib/timezone';
 import {
@@ -39,6 +40,8 @@ import {
 } from '../lib/api';
 import { isAutoUpdateDisabled, setAutoUpdateDisabled } from '../components/Desktop/UpdateChecker';
 import { SPEECH_LANGUAGES } from '../lib/speech-languages';
+import { getActiveAssistant } from '../lib/assistant-profile';
+import { clearLearningFeedback, getLearningFeedback, isLearningEnabled, setLearningEnabled } from '../lib/assistant-learning';
 
 const CLOUD_KEY_STATUS_CHANGED = 'openjarvis-cloud-key-status-changed';
 
@@ -289,6 +292,7 @@ const themeOptions: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
 ];
 
 export function SettingsPage() {
+  const navigate = useNavigate();
   const settings = useAppStore((s) => s.settings);
   const timeZones = useMemo(listTimeZones, []);
   const updateSettings = useAppStore((s) => s.updateSettings);
@@ -340,6 +344,9 @@ export function SettingsPage() {
   const [memoryBackend, setMemoryBackend] = useState(() => {
     try { return localStorage.getItem('openjarvis-memory-backend') || 'sqlite'; } catch { return 'sqlite'; }
   });
+  const [learningAssistant] = useState(() => getActiveAssistant());
+  const [learningEnabled, setLearningEnabledState] = useState(() => isLearningEnabled(getActiveAssistant()));
+  const [learningCount, setLearningCount] = useState(() => getLearningFeedback(getActiveAssistant()).length);
   const [memoryTopK, setMemoryTopK] = useState(() => {
     try { return parseInt(localStorage.getItem('openjarvis-memory-top-k') || '5'); } catch { return 5; }
   });
@@ -492,6 +499,13 @@ export function SettingsPage() {
         </header>
 
         <div className="flex flex-col gap-4">
+          <Section title="Assistant">
+            <SettingRow label="Current assistant: Jarvis" description="Jarvis and Ultron keep separate conversations and model preferences.">
+              <button type="button" onClick={() => navigate('/ultron')} className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer" style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}>
+                Go to Ultron
+              </button>
+            </SettingRow>
+          </Section>
           {/* Appearance */}
           <Section title="Appearance">
             <SettingRow label="Ultron's look" description="The orb, or the humanoid 3D hologram (Sentinel mode). Shown in the Ultron window. You can also just say “change to humanoid” or “back to the orb”.">
@@ -948,6 +962,18 @@ export function SettingsPage() {
             )}
           </Section>
 
+          {/* Learning */}
+          <Section title="Assistant learning">
+            <SettingRow label={learningAssistant === 'jarvis' ? 'Jarvis learning' : 'Ultron learning'} description="Feedback is stored locally and separately for the currently selected assistant. It does not train model weights automatically.">
+              <button type="button" onClick={() => { const next = !learningEnabled; setLearningEnabled(next, learningAssistant); setLearningEnabledState(next); showSaved(); }} className="relative w-11 h-6 rounded-full transition-colors cursor-pointer" style={{ background: learningEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary)' }} aria-pressed={learningEnabled} aria-label="Toggle assistant learning">
+                <span className="absolute top-0.5 left-0.5 w-5 h-5 rounded-full transition-transform bg-white" style={{ transform: learningEnabled ? 'translateX(20px)' : 'translateX(0)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
+              </button>
+            </SettingRow>
+            <SettingRow label="Saved feedback" description={`${learningCount} ratings stored for ${learningAssistant}. Ratings help evaluate answer quality; they are not fine-tuning.`}>
+              <button type="button" onClick={() => { clearLearningFeedback(learningAssistant); setLearningCount(0); showSaved(); }} disabled={learningCount === 0} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium" style={{ color: 'var(--color-error)', border: '1px solid var(--color-error)', opacity: learningCount === 0 ? 0.45 : 1, cursor: learningCount === 0 ? 'default' : 'pointer' }}><Trash2 size={12} /> Clear feedback</button>
+            </SettingRow>
+            <p className="text-xs mt-2" style={{ color: 'var(--color-text-tertiary)' }}>Jarvis and Ultron keep separate feedback records. Nothing is sent to a server by this feature.</p>
+          </Section>
           {/* Data */}
           <Section title="Data">
             <SettingRow label="Conversations" description={`${conversations.length} stored locally`}>
