@@ -43,7 +43,7 @@ def _run_fake_ultron(tmp_path: Path, argv: list[str]) -> list[str]:
     """Run an argv assembled with Docker's exec-form ENTRYPOINT semantics."""
     fake_ultron = tmp_path / "ultron"
     fake_ultron.write_text(
-        "#!/bin/sh\\nprintf '%s\\\\0' \\"$@\\"\\n",
+        "#!/bin/sh\nprintf '%s\\0' \"$@\"\n",
         encoding="utf-8",
     )
     fake_ultron.chmod(0o755)
@@ -52,7 +52,7 @@ def _run_fake_ultron(tmp_path: Path, argv: list[str]) -> list[str]:
         check=True,
         capture_output=True,
     )
-    return completed.stdout.rstrip(b"\\0").decode().split("\\0")
+    return completed.stdout.rstrip(b"\0").decode().split("\0")
 
 
 def test_render_selects_cloud_engine_through_the_serve_cli(tmp_path: Path) -> None:
@@ -130,9 +130,10 @@ def test_render_public_bind_generates_an_api_key() -> None:
     }
 
 
-def test_render_contract_requires_one_supported_cloud_provider() -> None:
+def test_render_contract_supports_multiple_cloud_providers() -> None:
     service = _service()
     env = _env_vars(service)
+    dockerfile = DOCKERFILE.read_text(encoding="utf-8")
 
     assert service["runtime"] == "docker"
     assert service["dockerfilePath"] == "./deploy/docker/Dockerfile"
@@ -154,6 +155,12 @@ def test_render_contract_requires_one_supported_cloud_provider() -> None:
         "key": "GOOGLE_REDIRECT_URI",
         "sync": False,
     }
+    # Anthropic and OpenAI adapters must be installed even when their keys
+    # are added later through Render's Environment settings.
+    assert "--extra inference-cloud" in dockerfile
+    assert "--extra inference-google" in dockerfile
+    assert "ANTHROPIC_API_KEY" in RENDER_DOC.read_text(encoding="utf-8")
+    assert "OPENAI_API_KEY" in RENDER_DOC.read_text(encoding="utf-8")
     # Sync:false entries are user-supplied secrets / callback settings at creation.
     assert [
         item["key"] for item in service["envVars"] if item.get("sync") is False
