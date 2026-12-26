@@ -126,7 +126,7 @@ jobs:
           INFINITY_VERSION_NAME: ${{ steps.version.outputs.version }}
           INFINITY_VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
-          ../frontend/node_modules/.bin/tauri android build --apk --release --target aarch64
+          ../frontend/node_modules/.bin/tauri android build --apk --target aarch64
 
       - name: Build debug APK for pull request checks
         if: github.event_name != 'push' || github.ref != 'refs/heads/main'
