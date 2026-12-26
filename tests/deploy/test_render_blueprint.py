@@ -130,9 +130,10 @@ def test_render_public_bind_generates_an_api_key() -> None:
     }
 
 
-def test_render_contract_requires_one_supported_cloud_provider() -> None:
+def test_render_contract_supports_multiple_cloud_providers() -> None:
     service = _service()
     env = _env_vars(service)
+    dockerfile = DOCKERFILE.read_text(encoding="utf-8")
 
     assert service["runtime"] == "docker"
     assert service["dockerfilePath"] == "./deploy/docker/Dockerfile"
@@ -154,6 +155,12 @@ def test_render_contract_requires_one_supported_cloud_provider() -> None:
         "key": "GOOGLE_REDIRECT_URI",
         "sync": False,
     }
+    # Anthropic and OpenAI adapters must be installed even when their keys
+    # are added later through Render's Environment settings.
+    assert "--extra inference-cloud" in dockerfile
+    assert "--extra inference-google" in dockerfile
+    assert "ANTHROPIC_API_KEY" in RENDER_DOC.read_text(encoding="utf-8")
+    assert "OPENAI_API_KEY" in RENDER_DOC.read_text(encoding="utf-8")
     # Sync:false entries are user-supplied secrets / callback settings at creation.
     assert [
         item["key"] for item in service["envVars"] if item.get("sync") is False
