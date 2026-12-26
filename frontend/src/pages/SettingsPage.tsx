@@ -41,6 +41,8 @@ import {
 import { isAutoUpdateDisabled, setAutoUpdateDisabled } from '../components/Desktop/UpdateChecker';
 import { SPEECH_LANGUAGES } from '../lib/speech-languages';
 import { getActiveAssistant } from '../lib/assistant-profile';
+import { onPhone } from '../lib/phone';
+import { isAndroidAutoUpdateEnabled, setAndroidAutoUpdateEnabled } from '../components/AndroidUpdateChecker';
 import { clearLearningFeedback, getLearningFeedback, isLearningEnabled, setLearningEnabled } from '../lib/assistant-learning';
 
 const CLOUD_KEY_STATUS_CHANGED = 'openjarvis-cloud-key-status-changed';
@@ -316,6 +318,27 @@ export function SettingsPage() {
   const [saved, setSaved] = useState(false);
 
   const [autoUpdateEnabled, setAutoUpdateEnabled] = useState(() => !isAutoUpdateDisabled());
+  const [androidAutoUpdateEnabled, setAndroidAutoUpdateEnabledState] = useState(isAndroidAutoUpdateEnabled);
+  const [androidAppVersion, setAndroidAppVersion] = useState('—');
+  const [androidLastUpdated, setAndroidLastUpdated] = useState('Пока нет данных');
+
+  useEffect(() => {
+    if (!onPhone()) return;
+    void import('@tauri-apps/api/core').then(({ invoke }) =>
+      invoke<{ versionName: string }>('plugin:infinityupdates|version')
+        .then((info) => setAndroidAppVersion(info.versionName))
+        .catch(() => setAndroidAppVersion('Не удалось определить')),
+    );
+    try {
+      const saved = localStorage.getItem('infinity.android.last-updated-at');
+      if (saved) setAndroidLastUpdated(new Date(saved).toLocaleString());
+    } catch { /* storage may be unavailable */ }
+  }, []);
+
+  const handleAndroidAutoUpdateToggle = useCallback((enabled: boolean) => {
+    setAndroidAutoUpdateEnabledState(enabled);
+    setAndroidAutoUpdateEnabled(enabled);
+  }, []);
   const [updateCheckState, setUpdateCheckState] = useState<'idle' | 'checking' | 'available' | 'latest'>('idle');
 
   const handleAutoUpdateToggle = useCallback((enabled: boolean) => {
@@ -1017,35 +1040,56 @@ export function SettingsPage() {
 
           {/* Updates */}
           <Section title="Updates">
-            <SettingRow label="Auto-update" description="Check for new desktop builds automatically every 30 minutes">
-              <button
-                onClick={() => handleAutoUpdateToggle(!autoUpdateEnabled)}
-                className="relative inline-flex h-5 w-9 items-center rounded-full transition-colors"
-                style={{ background: autoUpdateEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)' }}
-              >
-                <span
-                  className="inline-block h-3.5 w-3.5 rounded-full transition-transform"
-                  style={{
-                    background: 'white',
-                    transform: autoUpdateEnabled ? 'translateX(18px)' : 'translateX(2px)',
-                  }}
-                />
-              </button>
-            </SettingRow>
-            <SettingRow label="Check for updates" description="Manually check for a new version right now">
-              <button
-                onClick={handleCheckNow}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
-                style={{ background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', color: 'var(--color-text)', cursor: 'pointer' }}
-                disabled={updateCheckState === 'checking'}
-              >
-                <RefreshCw size={12} className={updateCheckState === 'checking' ? 'animate-spin' : ''} />
-                {updateCheckState === 'checking' && 'Checking...'}
-                {updateCheckState === 'available' && 'Update available — see banner above'}
-                {updateCheckState === 'latest' && 'Already up to date'}
-                {updateCheckState === 'idle' && 'Check now'}
-              </button>
-            </SettingRow>
+            {onPhone() ? (
+              <>
+                <SettingRow label="Auto-update" description="Automatically check and download new Infinity versions. Android will still ask before installing.">
+                  <button
+                    type="button"
+                    onClick={() => handleAndroidAutoUpdateToggle(!androidAutoUpdateEnabled)}
+                    aria-label="Toggle Android auto-update"
+                    aria-pressed={androidAutoUpdateEnabled}
+                    className="relative inline-flex h-5 w-9 items-center rounded-full transition-colors"
+                    style={{ background: androidAutoUpdateEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)' }}
+                  >
+                    <span className="inline-block h-3.5 w-3.5 rounded-full transition-transform"
+                      style={{ background: 'white', transform: androidAutoUpdateEnabled ? 'translateX(18px)' : 'translateX(2px)' }} />
+                  </button>
+                </SettingRow>
+                <SettingRow label="Infinity version" description="Installed Android app version">
+                  <span className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>{androidAppVersion}</span>
+                </SettingRow>
+                <SettingRow label="Last updated" description="Recorded when the app detects a newly installed version">
+                  <span className="text-xs text-right" style={{ color: 'var(--color-text-secondary)' }}>{androidLastUpdated}</span>
+                </SettingRow>
+              </>
+            ) : (
+              <>
+                <SettingRow label="Auto-update" description="Check for new desktop builds automatically every 30 minutes">
+                  <button
+                    onClick={() => handleAutoUpdateToggle(!autoUpdateEnabled)}
+                    className="relative inline-flex h-5 w-9 items-center rounded-full transition-colors"
+                    style={{ background: autoUpdateEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)' }}
+                  >
+                    <span className="inline-block h-3.5 w-3.5 rounded-full transition-transform"
+                      style={{ background: 'white', transform: autoUpdateEnabled ? 'translateX(18px)' : 'translateX(2px)' }} />
+                  </button>
+                </SettingRow>
+                <SettingRow label="Check for updates" description="Manually check for a new version right now">
+                  <button
+                    onClick={handleCheckNow}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
+                    style={{ background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)', color: 'var(--color-text)', cursor: 'pointer' }}
+                    disabled={updateCheckState === 'checking'}
+                  >
+                    <RefreshCw size={12} className={updateCheckState === 'checking' ? 'animate-spin' : ''} />
+                    {updateCheckState === 'checking' && 'Checking...'}
+                    {updateCheckState === 'available' && 'Update available — see banner above'}
+                    {updateCheckState === 'latest' && 'Already up to date'}
+                    {updateCheckState === 'idle' && 'Check now'}
+                  </button>
+                </SettingRow>
+              </>
+            )}
           </Section>
 
           {/* About */}
