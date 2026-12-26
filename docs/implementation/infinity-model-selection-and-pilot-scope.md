@@ -13,7 +13,7 @@ This branch tracks the user's requested Infinity changes. Work only in `slavikto
 
 ## 2. Model selector and request routing
 
-- Add a real, working model selector inside both assistants' chat UI, matching the four reference screenshots supplied by the user (the images must be available in the working chat before reproducing exact visual details).
+- Add a real, working model selector inside both assistants' chat UI, matching the reference screen-recording supplied by the user; reproduce only the model selector, effort control, and related model list, not unrelated ChatGPT interface elements.
 - The selected model and effort must be persisted separately for Jarvis and Ultron.
 - The selector must affect actual server requests, not merely the displayed label.
 - Remove the old model-selection button/badge from the Jarvis left sidebar and replace it with the new in-chat selector.
@@ -48,7 +48,7 @@ This branch tracks the user's requested Infinity changes. Work only in `slavikto
 
 - Android Pilot must not operate apps that Android identifies as games. It also keeps existing protections for password, banking/payment, permission, and other sensitive screens.
 - Do not instruct users to bypass Android's restricted-settings or Accessibility safeguards. The user must follow Android's own permission flow and only enable Accessibility for apps they trust.
-- The model-selector UI's exact visual design is blocked on the four reference screenshots. Do not invent a substitute design; keep model/effort persistence and server support separate until the screenshots are available.
+- The model-selector UI should follow the supplied screen recording. Do not copy unrelated ChatGPT interface elements or imply ChatGPT subscription entitlements in Infinity; describe provider/API availability neutrally.
 
 ## 7. Scope and validation
 
