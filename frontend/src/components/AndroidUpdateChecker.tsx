@@ -34,6 +34,7 @@ export function AndroidUpdateChecker() {
   const [message, setMessage] = useState('');
 
   const checkForUpdate = useCallback(async () => {
+    if (state === 'downloading' || state === 'downloaded') return;
     if (!onPhone()) {
       setState('idle');
       return;
@@ -76,7 +77,7 @@ export function AndroidUpdateChecker() {
       console.warn('Infinity Android update check failed:', error);
       setState((previous) => previous === 'available' ? previous : 'idle');
     }
-  }, []);
+  }, [state]);
 
   useEffect(() => {
     if (!onPhone()) return;
