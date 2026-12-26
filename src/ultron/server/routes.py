@@ -699,14 +699,10 @@ def _handle_agent(
     # itself reads self._model throughout the call.
     with _get_agent_model_lock(agent):
         original_model = agent._model
-        original_engine_options = dict(getattr(agent, "_engine_options", {}) or {})
         if model:
             agent._model = model
-        if req.reasoning_effort and hasattr(agent, "_engine_options"):
-            agent._engine_options = {
-                **original_engine_options,
-                "reasoning_effort": req.reasoning_effort,
-            }
+        # Keep request-only reasoning controls out of persistent engine options:
+        # those options are restricted to backend configuration keys.
         try:
             if trace_store is not None:
                 from ultron.traces.collector import TraceCollector
@@ -717,8 +713,6 @@ def _handle_agent(
                 result = agent.run(input_text, context=ctx)
         finally:
             agent._model = original_model
-            if hasattr(agent, "_engine_options"):
-                agent._engine_options = original_engine_options
 
     usage = UsageInfo(
         prompt_tokens=result.metadata.get("prompt_tokens", 0),
