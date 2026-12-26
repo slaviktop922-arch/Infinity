@@ -72,6 +72,10 @@ jobs:
         working-directory: android
         run: ../frontend/node_modules/.bin/tauri icon ../assets/infinity-icon.svg --output src-tauri/icons
 
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build:tauri
+
       - name: Prepare Android release version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         id: version
