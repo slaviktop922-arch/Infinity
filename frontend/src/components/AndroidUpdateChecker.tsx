@@ -12,7 +12,7 @@ type ReleaseInfo = {
 
 type UpdateState = 'checking' | 'idle' | 'available' | 'downloading' | 'downloaded' | 'error';
 
-const RELEASES_API = 'https://api.github.com/repos/slaviktop922-arch/Infinity/releases?per_page=30';
+const MANIFEST_URL = 'https://raw.githubusercontent.com/slaviktop922-arch/Infinity/android-updates/latest.json';
 const CHECK_INTERVAL_MS = 30 * 60 * 1000;
 
 function compareVersions(a: string, b: string): number {
@@ -42,29 +42,15 @@ export function AndroidUpdateChecker() {
     try {
       const installed = await invoke<{ versionName: string }>('plugin:infinityupdates|version');
       setCurrentVersion(installed.versionName);
-      const response = await fetch(RELEASES_API, {
-        headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-        cache: 'no-store',
-      });
-      if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
-      const releases = await response.json() as Array<{
-        tag_name: string;
-        draft: boolean;
-        prerelease: boolean;
-        assets: Array<{ name: string; browser_download_url: string }>;
-      }>;
-      const latest = releases.find((item) =>
-        !item.draft && !item.prerelease && /^android-v\d+\.\d+\.\d+$/.test(item.tag_name),
-      );
-      if (!latest) {
-        setRelease(null);
-        setState('idle');
-        return;
+      const manifestResponse = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!manifestResponse.ok) {
+        if (manifestResponse.status === 404) {
+          setRelease(null);
+          setState('idle');
+          return;
+        }
+        throw new Error(`Update server returned ${manifestResponse.status}`);
       }
-      const manifestAsset = latest.assets.find((asset) => asset.name === 'latest.json');
-      if (!manifestAsset) throw new Error('Release metadata is missing');
-      const manifestResponse = await fetch(manifestAsset.browser_download_url, { cache: 'no-store' });
-      if (!manifestResponse.ok) throw new Error('Could not read update information');
       const manifest = await manifestResponse.json() as ReleaseInfo;
       if (compareVersions(manifest.version, installed.versionName) > 0) {
         setRelease(manifest);
