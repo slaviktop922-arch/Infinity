@@ -26,10 +26,11 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
 
 WORKDIR /app
 
-# Install server + Google Gemini provider dependencies from the committed lockfile.
+# Install the shared API server plus Gemini, OpenAI and Anthropic cloud adapters.
+# This lets the same backend serve either Infinity assistant with its chosen provider.
 COPY pyproject.toml uv.lock README.md ./
 RUN pip install --no-cache-dir uv && \
-    uv export --frozen --no-dev --extra server --extra inference-google --no-emit-project > requirements.txt && \
+    uv export --frozen --no-dev --extra server --extra inference-cloud --extra inference-google --no-emit-project > requirements.txt && \
     uv pip install --system --no-deps -r requirements.txt && \
     uv pip install --system --no-deps "maturin>=1.12.6,<2"
 
