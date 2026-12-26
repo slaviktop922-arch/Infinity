@@ -46,8 +46,9 @@ class InfinityUpdatesPlugin(private val activity: Activity) : Plugin(activity) {
     fun download(invoke: Invoke) {
         val args = invoke.parseArgs(ApkDownloadArgs::class.java)
         val expectedHash = args.sha256.lowercase()
-        val parsed = runCatching { URL(args.url) }.getOrNull()
-        if (parsed == null || parsed.protocol != "https" ||
+        val parsed: URL = runCatching { URL(args.url) }.getOrNull()
+            ?: return invoke.reject("Недопустимый адрес обновления")
+        if (parsed.protocol != "https" ||
             parsed.host !in setOf("github.com", "release-assets.githubusercontent.com")) {
             return invoke.reject("Недопустимый адрес обновления")
         }
