@@ -134,7 +134,7 @@ export function ChatArea() {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Toggle bar */}
+      {/* Model selector and system panel */}
       <div className="flex items-center justify-end px-3 py-1.5 shrink-0">
         <button
           onClick={toggleSystemPanel}
@@ -236,6 +236,7 @@ export function ChatArea() {
                 <MessageBubble
                   key={msg.id}
                   message={msg}
+                  learningPrompt={messages.slice(0, i).reverse().find((item) => item.role === 'user')?.content ?? ''}
                   isLive={isLastAssistant && isCurrentChatStreaming}
                 />
               );

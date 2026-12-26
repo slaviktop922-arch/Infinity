@@ -11,6 +11,8 @@ import {
   resolveChatEngine,
 } from '../../lib/chat-telemetry';
 import { MicButton } from './MicButton';
+import { ModelSelector } from './ModelSelector';
+import { getActiveAssistant, getAssistantModelEffort } from '../../lib/assistant-profile';
 import { useSpeech } from '../../hooks/useSpeech';
 import type {
   ChatMessage,
@@ -378,7 +380,7 @@ export function InputArea() {
         }
       } else {
       for await (const sseEvent of streamChat(
-        { model: selectedModel, messages: apiMessages, stream: true, temperature, max_tokens: maxTokens },
+        { model: selectedModel, messages: apiMessages, stream: true, temperature, max_tokens: maxTokens, ...(selectedModel.startsWith('claude-') ? { reasoning_effort: getAssistantModelEffort(getActiveAssistant()) } : {}) },
         controller.signal,
       )) {
         const eventName = sseEvent.event;
@@ -596,6 +598,9 @@ export function InputArea() {
             items — sync in progress, results will improve as more data is indexed.
           </div>
         )}
+      </div>
+      <div className="mb-2 flex items-center justify-start">
+        <ModelSelector />
       </div>
       <div
         className="flex items-center gap-2 rounded-2xl px-4 py-3 transition-shadow"

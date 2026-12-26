@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { getActiveAssistant, setActiveAssistant } from './assistant-profile';
+import { completeInitialAssistantChoice, getActiveAssistant, getAssistantModelEffort, getAssistantModelPreference, hasCompletedAssistantChoice, setActiveAssistant, setAssistantModelEffort, setAssistantModelPreference } from './assistant-profile';
 
 const values = new Map<string, string>();
 const storage = {
@@ -25,4 +25,24 @@ it('falls back to Jarvis for unknown stored values', () => {
   vi.stubGlobal('localStorage', storage);
   storage.setItem('infinity.activeAssistant', 'unknown');
   expect(getActiveAssistant()).toBe('jarvis');
+});
+
+it('asks for the initial assistant only once and remembers the choice', () => {
+  vi.stubGlobal('localStorage', storage);
+  expect(hasCompletedAssistantChoice()).toBe(false);
+  completeInitialAssistantChoice('ultron');
+  expect(hasCompletedAssistantChoice()).toBe(true);
+  expect(getActiveAssistant()).toBe('ultron');
+});
+
+it('stores model and effort independently for Jarvis and Ultron', () => {
+  vi.stubGlobal('localStorage', storage);
+  setAssistantModelPreference('jarvis', 'claude-sonnet-5-6');
+  setAssistantModelPreference('ultron', 'claude-opus-5-6');
+  setAssistantModelEffort('jarvis', 'low');
+  setAssistantModelEffort('ultron', 'xhigh');
+  expect(getAssistantModelPreference('jarvis')).toBe('claude-sonnet-5-6');
+  expect(getAssistantModelPreference('ultron')).toBe('claude-opus-5-6');
+  expect(getAssistantModelEffort('jarvis')).toBe('low');
+  expect(getAssistantModelEffort('ultron')).toBe('xhigh');
 });

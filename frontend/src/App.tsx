@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useLayoutEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router';
+import { Routes, Route, useLocation, useNavigate } from 'react-router';
 import { Layout } from './components/Layout';
 import { GoogleLoginScreen } from './components/GoogleLoginScreen';
 import { ChatPage } from './pages/ChatPage';
@@ -14,7 +14,9 @@ import { CommandPalette } from './components/CommandPalette';
 import { SetupScreen } from './components/SetupScreen';
 import { Toaster } from './components/ui/sonner';
 import { useAppStore } from './lib/store';
-import { setActiveAssistant } from './lib/assistant-profile';
+import { completeInitialAssistantChoice, getActiveAssistant, getAssistantModelPreference, hasCompletedAssistantChoice, setActiveAssistant, type AssistantId } from './lib/assistant-profile';
+import { AssistantFirstRun } from './components/AssistantFirstRun';
+import { AssistantLoading } from './components/AssistantLoading';
 import { setActiveAccount } from './lib/account-storage';
 import { startCrossDeviceSync } from './lib/sync';
 import { apiFetch, fetchModels, fetchServerInfo, fetchSavings, signOutInfinity, submitSavings, isTauri } from './lib/api';
@@ -22,9 +24,13 @@ import { OptInModal } from './components/OptInModal';
 import { UpdateChecker } from './components/Desktop/UpdateChecker';
 import { track, hashId } from './lib/analytics';
 import { offerAnalyticsChoice } from './lib/analytics-invitation';
+import { onPhone } from './lib/phone';
 
 export default function App() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const [assistantChoiceDone, setAssistantChoiceDone] = useState(hasCompletedAssistantChoice);
+  const [loadingAssistant, setLoadingAssistant] = useState<AssistantId | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
   const [authAuthenticated, setAuthAuthenticated] = useState(false);
@@ -73,8 +79,36 @@ export default function App() {
     void refreshInfinityAuth();
   }, [refreshInfinityAuth]);
   useLayoutEffect(() => {
-    setActiveAssistant(location.pathname.startsWith('/ultron') ? 'ultron' : 'jarvis');
-  }, [location.pathname]);
+    if (!hasCompletedAssistantChoice()) return;
+    // Restore the last-used assistant on launch when the browser opens at '/'.
+    if (location.pathname === '/' && getActiveAssistant() === 'ultron') {
+      navigate('/ultron', { replace: true });
+      return;
+    }
+    const assistant = location.pathname.startsWith('/ultron') ? 'ultron' : 'jarvis';
+    setActiveAssistant(assistant);
+    const preferredModel = getAssistantModelPreference(assistant);
+    const app = useAppStore.getState();
+    if (preferredModel) app.setSelectedModel(preferredModel);
+    else if (app.models.length) {
+      const fallback = app.settings.defaultModel && app.models.some((model) => model.id === app.settings.defaultModel)
+        ? app.settings.defaultModel
+        : app.models[0]?.id || '';
+      app.setSelectedModel(fallback);
+    }
+  }, [location.pathname, navigate]);
+
+  useEffect(() => {
+    if (!assistantChoiceDone) return;
+    if (location.pathname !== '/' && location.pathname !== '/ultron') {
+      setLoadingAssistant(null);
+      return;
+    }
+    const assistant: AssistantId = location.pathname === '/ultron' ? 'ultron' : 'jarvis';
+    setLoadingAssistant(assistant);
+    const timer = window.setTimeout(() => setLoadingAssistant(null), 1100);
+    return () => window.clearTimeout(timer);
+  }, [assistantChoiceDone, location.pathname]);
   useEffect(() => {
     if (!authReady || (authRequired && !authAuthenticated) || location.pathname.startsWith('/ultron')) return;
     let stop: (() => void) | undefined;
@@ -83,7 +117,7 @@ export default function App() {
     });
     return () => stop?.();
   }, [authReady, authRequired, authAuthenticated, location.pathname]);
-  const [setupDone, setSetupDone] = useState(!isTauri());
+  const [setupDone, setSetupDone] = useState(!isTauri() || onPhone());
   const handleSetupReady = useCallback(() => {
     setSetupDone(true);
     // Only fire once per install — guard against setup screen re-appearing
@@ -265,9 +299,22 @@ export default function App() {
     return <SetupScreen onReady={handleSetupReady} />;
   }
 
+  if (!assistantChoiceDone) {
+    return (
+      <AssistantFirstRun
+        onChoose={(assistant: AssistantId) => {
+          completeInitialAssistantChoice(assistant);
+          setAssistantChoiceDone(true);
+          navigate(assistant === 'ultron' ? '/ultron' : '/', { replace: true });
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <UpdateChecker />
+      {loadingAssistant && <AssistantLoading assistant={loadingAssistant} />}
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<ChatPage />} />

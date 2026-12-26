@@ -18,6 +18,7 @@ import type { ManagedAgent } from './api';
 import { isEmbedOnlyModel } from './model-capabilities';
 import { serializeToolCallArguments } from './tool-call';
 import { accountStorageKey } from './account-storage';
+import { getActiveAssistant, getAssistantModelPreference, setAssistantModelPreference } from './assistant-profile';
 
 export interface CachedConnector {
   connector_id: string;
@@ -290,7 +291,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
     models: [],
     modelsLoading: true,
-    selectedModel: '',
+    selectedModel: getAssistantModelPreference(getActiveAssistant()),
     serverInfo: null,
     savings: null,
 
@@ -496,7 +497,9 @@ export const useAppStore = create<AppState>((set, get) => {
         // embedder and every chat failed with HTTP 400 "does not support
         // chat". Prefer a real chat model for selection / fallback.
         const chatModels = models.filter((m) => !isEmbedOnlyModel(m.id));
+        const assistantPreference = getAssistantModelPreference(getActiveAssistant());
         const preferred =
+          (assistantPreference && chatModels.some((m) => m.id === assistantPreference) && assistantPreference) ||
           (state.settings.defaultModel &&
             chatModels.some((m) => m.id === state.settings.defaultModel) &&
             state.settings.defaultModel) ||
@@ -521,7 +524,10 @@ export const useAppStore = create<AppState>((set, get) => {
         return { models };
       }),
     setModelsLoading: (loading: boolean) => set({ modelsLoading: loading }),
-    setSelectedModel: (model: string) => set({ selectedModel: model }),
+    setSelectedModel: (model: string) => {
+      setAssistantModelPreference(getActiveAssistant(), model);
+      set({ selectedModel: model });
+    },
     setServerInfo: (info: ServerInfo | null) => set({ serverInfo: info }),
     setSavings: (data: SavingsData | null) => set({ savings: data }),
     incrementSavings: (usage: TokenUsage) => {

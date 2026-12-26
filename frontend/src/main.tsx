@@ -6,7 +6,6 @@ import { BrowserRouter } from 'react-router';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GoogleLoginScreen } from './components/GoogleLoginScreen';
 import { accountStorageKey, setActiveAccount } from './lib/account-storage';
-import { setActiveAssistant } from './lib/assistant-profile';
 import {
   apiFetch,
   getBase,
@@ -121,17 +120,13 @@ function renderLogin(message: string | undefined, onRetry: () => void): void {
 async function renderApplication(subject: string | null): Promise<void> {
   applyTheme();
   void initAnalytics();
-  const [{ default: App }, { UltronPage }] = await Promise.all([
-    import('./App'),
-    import('./pages/UltronPage'),
-  ]);
+  const { default: App } = await import('./App');
 
   root.render(
     <StrictMode>
       <ErrorBoundary>
         <BrowserRouter>
-          {/* Android keeps its existing Ultron HUD; Jarvis chat remains web/desktop only. */}
-          {isAndroidApp ? <UltronPage /> : <App />}
+          <App />
         </BrowserRouter>
       </ErrorBoundary>
     </StrictMode>,
@@ -142,7 +137,7 @@ async function renderApplication(subject: string | null): Promise<void> {
 
 async function bootstrap(): Promise<void> {
   await initApiBase();
-  setActiveAssistant(isAndroidApp || window.location.pathname.startsWith('/ultron') ? 'ultron' : 'jarvis');
+  // App restores the last-used assistant after the one-time first-run choice.
 
   // The standalone Android HUD has its own local/paired-PC setup. Do not block
   // that existing flow on a localhost API fallback when no Infinity server URL
