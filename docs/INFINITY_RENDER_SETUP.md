@@ -1,39 +1,54 @@
 # Deploying Infinity on Render
 
-Create a **new** Render Web Service from the `feature/infinity-dual-assistant-foundation` branch. Do not repoint or overwrite the existing Jarvis or OpenUltron services.
+Create a **new** Render Web Service from the Infinity repository's Render-ready branch using `render.yaml`. Do not repoint or overwrite the existing Jarvis or OpenUltron services.
 
-The repository includes a `render.yaml` Blueprint for the Infinity service. It keeps the web UI, FastAPI API, Google OAuth callback, and sync API on one origin.
+One service hosts the frontend, API, Google sign-in, and both assistant profiles. Jarvis and Ultron remain separate: each request carries the selected assistant profile, and account data is stored separately.
 
-## Environment variables
+## Render environment
 
-The Blueprint defines these values:
+The Blueprint configures:
 
 | Variable | Value / action |
 |---|---|
-| `PORT` | `10000` (set by Blueprint) |
-| `OPENJARVIS_API_KEY` | Generate a unique secret for this Infinity service; the Blueprint requests one automatically |
+| `PORT` | `10000` |
+| `OPENJARVIS_API_KEY` | Generated automatically by Render; keep private |
 | `OPENJARVIS_WEB_DEPLOYMENT` | `true` |
 | `INFINITY_MULTIUSER_ENABLED` | `true` |
-| `GOOGLE_CLIENT_ID` | Add the OAuth 2.0 Client ID from Google Cloud Console |
-| `GOOGLE_CLIENT_SECRET` | Add the matching OAuth client secret; never commit it to Git |
-| `GOOGLE_REDIRECT_URI` | `https://<your-service>.onrender.com/api/auth/google/callback` using the actual Render hostname |
-| `GEMINI_API_KEY` | Add the Google AI Studio API key used by the hosted model |
-| `OPENJARVIS_HOME` | `/home/openjarvis/.openjarvis` (set by Blueprint) |
+| `GOOGLE_CLIENT_ID` | Google OAuth Web Client ID |
+| `GOOGLE_CLIENT_SECRET` | Matching OAuth client secret |
+| `GOOGLE_REDIRECT_URI` | `https://<exact-hostname>.onrender.com/api/auth/google/callback` |
+| `GEMINI_API_KEY` | Google AI Studio API key |
+| `OPENJARVIS_HOME` | `/home/openjarvis/.openjarvis` |
 
-The three Google values are marked `sync: false` because they are secrets / environment-specific values and must be entered in Render.
+The Blueprint generates the Infinity API key. Enter the Google OAuth values and Gemini API key in Render when prompted. Never commit secrets or place them in the frontend.
 
-## Google Cloud OAuth setup
+### Optional provider keys
 
-1. Create an OAuth client with application type **Web application**.
-2. Add the exact Render callback URL above to **Authorized redirect URIs**.
-3. Add the Infinity Render origin to **Authorized JavaScript origins** if the Google console requests it.
-4. Put the client ID, client secret, and exact callback URL into the Render environment.
-5. Deploy and open the service URL. Infinity should show **Continue with Google** before loading the account UI.
+To enable additional model families, add these in Render's Environment settings:
 
-## Storage warning
+- `ANTHROPIC_API_KEY` — Claude
+- `OPENAI_API_KEY` — OpenAI
+- `OPENROUTER_API_KEY` — OpenRouter
 
-The Blueprint currently uses SQLite under `OPENJARVIS_HOME`. Render's Free filesystem is ephemeral, so the sync database can be lost when the service restarts or is replaced. The account/assistant partitioning is implemented, but durable cross-device sync requires either a persistent disk on an eligible Render plan or a managed database. Do not treat Free-plan SQLite as permanent storage.
+The Docker image includes the cloud provider adapters for these models. Gemini remains the required baseline provider so the service can start with the Blueprint's default model.
 
-## Isolation
+## Google OAuth
 
-Google subject and assistant profile both participate in the runtime data path. Each account has separate `jarvis` and `ultron` storage. The Google client secret and API key stay server-side; browser code uses an HttpOnly session cookie.
+1. Create an OAuth 2.0 Client ID of type **Web application** in Google Cloud Console.
+2. Create the Render service and copy its exact public hostname.
+3. Set `GOOGLE_REDIRECT_URI` to `https://<exact-hostname>/api/auth/google/callback`.
+4. Add the exact same callback under **Authorized redirect URIs** in Google Cloud.
+5. Enter the Client ID, Client secret, and redirect URL in Render.
+6. Save and redeploy. Infinity should then show **Continue with Google**.
+
+## Android
+
+After Render deploys, copy the public service URL and enter it as Infinity's server URL in the app settings. Complete Google sign-in when prompted. Do not enter the Render API key into frontend code or share it publicly.
+
+## Storage note
+
+The Blueprint starts on Render Free. Its filesystem is ephemeral, so SQLite sync data and user memory may be lost after spin-down or redeploy. Free instances may also sleep and take time to wake. For durable cross-device sync, use a persistent disk on an eligible plan mounted at `/home/openjarvis/.openjarvis`, or migrate the data to managed storage.
+
+## Data separation
+
+The server uses both the verified Google account and selected assistant profile. Jarvis and Ultron each have separate runtime folders and do not silently share persona or memory. The current sync route stores Jarvis chat state; Ultron voice history and HUD settings remain in Ultron's storage.
