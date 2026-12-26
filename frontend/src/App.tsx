@@ -22,6 +22,7 @@ import { startCrossDeviceSync } from './lib/sync';
 import { apiFetch, fetchModels, fetchServerInfo, fetchSavings, signOutInfinity, submitSavings, isTauri } from './lib/api';
 import { OptInModal } from './components/OptInModal';
 import { UpdateChecker } from './components/Desktop/UpdateChecker';
+import { AndroidUpdateChecker } from './components/AndroidUpdateChecker';
 import { track, hashId } from './lib/analytics';
 import { offerAnalyticsChoice } from './lib/analytics-invitation';
 import { onPhone } from './lib/phone';
@@ -313,7 +314,7 @@ export default function App() {
 
   return (
     <>
-      <UpdateChecker />
+      {onPhone() ? <AndroidUpdateChecker /> : <UpdateChecker />}
       {loadingAssistant && <AssistantLoading assistant={loadingAssistant} />}
       <Routes>
         <Route element={<Layout />}>
