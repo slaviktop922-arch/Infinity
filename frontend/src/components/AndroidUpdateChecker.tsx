@@ -21,6 +21,7 @@ export function isAndroidAutoUpdateEnabled(): boolean {
 
 export function setAndroidAutoUpdateEnabled(enabled: boolean): void {
   try { localStorage.setItem(AUTO_UPDATE_KEY, String(enabled)); } catch { /* storage may be unavailable */ }
+  window.dispatchEvent(new Event('infinity-android-auto-update-changed'));
 }
 
 
@@ -115,9 +116,11 @@ export function AndroidUpdateChecker() {
     const timer = window.setInterval(() => void checkForUpdate(), CHECK_INTERVAL_MS);
     const onFocus = () => void checkForUpdate();
     window.addEventListener('focus', onFocus);
+    window.addEventListener('infinity-android-auto-update-changed', onFocus);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('infinity-android-auto-update-changed', onFocus);
     };
   }, [checkForUpdate]);
 
