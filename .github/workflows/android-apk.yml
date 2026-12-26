@@ -87,9 +87,12 @@ jobs:
           if [[ -n "$LAST_TAG" ]]; then
             LAST_VERSION="${LAST_TAG#android-v}"
             BASE_VERSION="$(printf '%s\n%s\n' "$BASE_VERSION" "$LAST_VERSION" | sort -V | tail -n 1)"
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE_VERSION"
+            VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
+          else
+            # First stable release uses the configured app version (currently 1.0.2).
+            VERSION="$BASE_VERSION"
           fi
-          IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE_VERSION"
-          VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
           VERSION_CODE="$((GITHUB_RUN_NUMBER + 1000))"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
