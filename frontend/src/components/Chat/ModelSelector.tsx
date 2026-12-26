@@ -158,7 +158,7 @@ export function ModelSelector() {
                   );
                 })}
                 <div className="px-4 py-3 text-[12px] leading-relaxed" style={{ color: '#a1a1aa' }}>
-                  Fable входит в планы Max и Ultra, а в плане Pro доступен за кредиты использования. <a href="https://www.anthropic.com/pricing" target="_blank" rel="noreferrer" className="underline" style={{ color: '#78b7ff' }}>Подробнее</a>
+                  Доступность Fable зависит от подключённого провайдера и условий API. <a href="https://platform.claude.com/docs/en/models/overview" target="_blank" rel="noreferrer" className="underline" style={{ color: '#78b7ff' }}>Подробнее</a>
                 </div>
               </div>
             )}
