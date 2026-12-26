@@ -86,11 +86,15 @@ jobs:
           LAST_TAG="$(git tag --list 'android-v*' | grep -E '^android-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
           if [[ -n "$LAST_TAG" ]]; then
             LAST_VERSION="${LAST_TAG#android-v}"
-            BASE_VERSION="$(printf '%s\n%s\n' "$BASE_VERSION" "$LAST_VERSION" | sort -V | tail -n 1)"
-            IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE_VERSION"
-            VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
+            NEWER_VERSION="$(printf '%s\n%s\n' "$BASE_VERSION" "$LAST_VERSION" | sort -V | tail -n 1)"
+            if [[ "$NEWER_VERSION" == "$BASE_VERSION" && "$BASE_VERSION" != "$LAST_VERSION" ]]; then
+              # Respect an explicitly configured version newer than the last stable release.
+              VERSION="$BASE_VERSION"
+            else
+              IFS='.' read -r MAJOR MINOR PATCH <<< "$LAST_VERSION"
+              VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
+            fi
           else
-            # First stable release uses the configured app version (currently 1.0.2).
             VERSION="$BASE_VERSION"
           fi
           VERSION_CODE="$((GITHUB_RUN_NUMBER + 1000))"
