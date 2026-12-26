@@ -38,6 +38,7 @@ class InfinityUpdatesPlugin(private val activity: Activity) : Plugin(activity) {
         val info = activity.packageManager.getPackageInfo(activity.packageName, 0)
         val result = JSObject()
         result.put("versionName", info.versionName ?: "0.0.0")
+        result.put("lastUpdateTime", info.lastUpdateTime)
         result.put("versionCode", if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong())
         invoke.resolve(result)
     }
