@@ -29,6 +29,7 @@ export function AndroidUpdateChecker() {
   const [state, setState] = useState<UpdateState>('checking');
   const [currentVersion, setCurrentVersion] = useState('');
   const [release, setRelease] = useState<ReleaseInfo | null>(null);
+  const [dismissedVersion, setDismissedVersion] = useState('');
   const [showNotes, setShowNotes] = useState(false);
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
@@ -54,7 +55,7 @@ export function AndroidUpdateChecker() {
       const manifest = await manifestResponse.json() as ReleaseInfo;
       if (compareVersions(manifest.version, installed.versionName) > 0) {
         setRelease(manifest);
-        setState('available');
+        setState(manifest.version === dismissedVersion ? 'idle' : 'available');
       } else {
         setRelease(null);
         setState('idle');
@@ -63,7 +64,7 @@ export function AndroidUpdateChecker() {
       console.warn('Infinity Android update check failed:', error);
       setState((previous) => previous === 'available' ? previous : 'idle');
     }
-  }, [state]);
+  }, [state, dismissedVersion]);
 
   useEffect(() => {
     if (!onPhone()) return;
@@ -122,7 +123,7 @@ export function AndroidUpdateChecker() {
             {state === 'error' && (message || 'Ошибка обновления')}
           </div>
         </div>
-        <button type="button" onClick={() => setState('idle')} aria-label="Закрыть"
+        <button type="button" onClick={() => { setDismissedVersion(release?.version ?? ''); setState('idle'); }} aria-label="Закрыть"
           className="rounded-lg px-2 py-1 text-sm opacity-70">✕</button>
       </div>
 
