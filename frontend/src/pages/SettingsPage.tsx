@@ -325,15 +325,14 @@ export function SettingsPage() {
   useEffect(() => {
     if (!onPhone()) return;
     void import('@tauri-apps/api/core').then(({ invoke }) =>
-      invoke<{ versionName: string }>('plugin:infinityupdates|version')
-        .then((info) => setAndroidAppVersion(info.versionName))
+      invoke<{ versionName: string; lastUpdateTime: number }>('plugin:infinityupdates|version')
+        .then((info) => {
+          setAndroidAppVersion(info.versionName);
+          setAndroidLastUpdated(info.lastUpdateTime ? new Date(info.lastUpdateTime).toLocaleString() : 'Пока нет данных');
+        })
         .catch(() => setAndroidAppVersion('Не удалось определить')),
     );
-    try {
-      const saved = localStorage.getItem('infinity.android.last-updated-at');
-      if (saved) setAndroidLastUpdated(new Date(saved).toLocaleString());
-    } catch { /* storage may be unavailable */ }
-  }, []);
+   }, []);
 
   const handleAndroidAutoUpdateToggle = useCallback((enabled: boolean) => {
     setAndroidAutoUpdateEnabledState(enabled);
