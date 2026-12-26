@@ -8,7 +8,21 @@ type ReleaseInfo = {
   notes: string;
   apk_url: string;
   sha256: string;
+  published_at?: string;
 };
+
+const AUTO_UPDATE_KEY = 'infinity.android.auto-update';
+const LAST_VERSION_KEY = 'infinity.android.last-installed-version';
+const LAST_UPDATED_KEY = 'infinity.android.last-updated-at';
+
+export function isAndroidAutoUpdateEnabled(): boolean {
+  try { return localStorage.getItem(AUTO_UPDATE_KEY) !== 'false'; } catch { return true; }
+}
+
+export function setAndroidAutoUpdateEnabled(enabled: boolean): void {
+  try { localStorage.setItem(AUTO_UPDATE_KEY, String(enabled)); } catch { /* storage may be unavailable */ }
+}
+
 
 type UpdateState = 'checking' | 'idle' | 'available' | 'downloading' | 'downloaded' | 'error';
 
@@ -43,6 +57,13 @@ export function AndroidUpdateChecker() {
     try {
       const installed = await invoke<{ versionName: string }>('plugin:infinityupdates|version');
       setCurrentVersion(installed.versionName);
+      try {
+        const previousVersion = localStorage.getItem(LAST_VERSION_KEY);
+        if (previousVersion && previousVersion !== installed.versionName) {
+          localStorage.setItem(LAST_UPDATED_KEY, new Date().toISOString());
+        }
+        localStorage.setItem(LAST_VERSION_KEY, installed.versionName);
+      } catch { /* keep update checking available without storage */ }
       const manifestResponse = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
       if (!manifestResponse.ok) {
         if (manifestResponse.status === 404) {
@@ -55,7 +76,29 @@ export function AndroidUpdateChecker() {
       const manifest = await manifestResponse.json() as ReleaseInfo;
       if (compareVersions(manifest.version, installed.versionName) > 0) {
         setRelease(manifest);
-        setState(manifest.version === dismissedVersion ? 'idle' : 'available');
+        if (manifest.version === dismissedVersion) {
+          setState('idle');
+        } else if (isAndroidAutoUpdateEnabled()) {
+          setState('downloading');
+          setProgress(0);
+          const channel = new Channel<{ progress: number }>();
+          channel.onmessage = (event) => setProgress(Math.max(0, Math.min(100, event.progress)));
+          try {
+            await invoke('plugin:infinityupdates|download', {
+              url: manifest.apk_url,
+              sha256: manifest.sha256,
+              onProgress: channel,
+            });
+            setProgress(100);
+            setState('downloaded');
+            setMessage('Обновление загружено автоматически. Подтверди установку.');
+          } catch (error) {
+            setMessage(error instanceof Error ? error.message : 'Не удалось автоматически скачать обновление');
+            setState('error');
+          }
+        } else {
+          setState('available');
+        }
       } else {
         setRelease(null);
         setState('idle');
