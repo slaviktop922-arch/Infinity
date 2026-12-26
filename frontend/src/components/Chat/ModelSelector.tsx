@@ -6,6 +6,7 @@ import {
   getAssistantModelEffort,
   getAssistantModelPreference,
   setAssistantModelEffort,
+  setAssistantModelPreference,
   type ModelEffort,
 } from '../../lib/assistant-profile';
 
@@ -75,6 +76,7 @@ export function ModelSelector() {
   const currentEffort = EFFORTS.find((item) => item.id === effort)?.label ?? 'Средний';
 
   const chooseModel = (id: string) => {
+    setAssistantModelPreference(assistant, id);
     setSelectedModel(id);
     setOpen(false);
     setView('models');
@@ -111,10 +113,10 @@ export function ModelSelector() {
             role="dialog"
             aria-modal="true"
             aria-label={view === 'models' ? 'Модель' : view === 'effort' ? 'Уровень усилий' : 'Другие модели'}
-            className="w-full max-w-md overflow-hidden rounded-t-[28px] sm:rounded-2xl"
+            className="w-full max-w-md overflow-hidden rounded-t-[30px] sm:rounded-2xl"
             style={{ background: '#191919', color: '#f2f2f2', boxShadow: '0 18px 60px rgba(0,0,0,.45)' }}
           >
-            <header className="flex h-12 items-center justify-between px-4">
+            <header className="flex h-14 items-center justify-between px-4">
               {view === 'models' ? (
                 <button type="button" onClick={() => setOpen(false)} aria-label="Закрыть" className="rounded-full p-1.5 text-white/70 hover:bg-white/10">
                   <X size={18} />
@@ -141,22 +143,22 @@ export function ModelSelector() {
                       type="button"
                       disabled={!available}
                       onClick={() => chooseModel(model.id)}
-                      className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40"
                       style={{ borderBottom: index === PRIMARY_MODELS.length - 1 ? 'none' : '1px solid rgba(255,255,255,.055)' }}
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium" style={{ color: active ? "#83baff" : "#f2f2f2" }}>
+                        <span className="flex flex-wrap items-center gap-1.5 text-[15px] font-medium" style={{ color: active ? "#83baff" : "#f2f2f2" }}>
                           {model.name}
                           {model.badge && <span className="rounded px-1.5 py-0.5 text-[9px] font-medium" style={{ background: 'rgba(65,140,255,.18)', color: '#7db4ff' }}>{model.badge}</span>}
                         </span>
-                        <span className="mt-0.5 block text-[11px] leading-snug" style={{ color: active ? '#83baff' : '#a1a1aa' }}>{model.description}</span>
+                        <span className="mt-0.5 block text-[13px] leading-snug" style={{ color: active ? '#83baff' : '#a1a1aa' }}>{model.description}</span>
                       </span>
                       {active && <Check size={17} style={{ color: '#78b7ff', flexShrink: 0 }} />}
                     </button>
                   );
                 })}
-                <div className="px-3 py-2 text-[10px] leading-snug" style={{ color: '#85858d', borderTop: '1px solid rgba(255,255,255,.055)' }}>
-                  Доступность моделей зависит от подключённого провайдера и его тарифа.
+                <div className="px-4 py-3 text-[12px] leading-relaxed" style={{ color: '#a1a1aa' }}>
+                  Fable входит в планы Max и Ultra, а в плане Pro доступен за кредиты использования. <a href="https://www.anthropic.com/pricing" target="_blank" rel="noreferrer" className="underline" style={{ color: '#78b7ff' }}>Подробнее</a>
                 </div>
               </div>
             )}
@@ -168,7 +170,7 @@ export function ModelSelector() {
                     key={item.id}
                     type="button"
                     onClick={() => chooseEffort(item.id)}
-                    className="flex w-full items-center justify-between px-4 py-3 text-left text-[13px]"
+                    className="flex w-full items-center justify-between px-4 py-3.5 text-left text-[14px]"
                     style={{ borderBottom: index === EFFORTS.length - 1 ? 'none' : '1px solid rgba(255,255,255,.055)' }}
                   >
                     <span>{item.label}</span>
@@ -187,7 +189,7 @@ export function ModelSelector() {
                       key={model.id}
                       type="button"
                       onClick={() => chooseModel(model.id)}
-                      className="flex w-full items-center justify-between px-3 py-3 text-left text-[13px]"
+                      className="flex w-full items-center justify-between px-4 py-3.5 text-left text-[14px]"
                       style={{ borderBottom: index === otherModels.length - 1 ? 'none' : '1px solid rgba(255,255,255,.055)' }}
                     >
                       <span className="flex min-w-0 items-center gap-2">
@@ -208,7 +210,7 @@ export function ModelSelector() {
                 <button
                   type="button"
                   onClick={() => setView('effort')}
-                  className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-[12px]"
+                  className="flex w-full items-center justify-between rounded-2xl px-4 py-4 text-left text-[14px]"
                   style={{ background: '#222222' }}
                 >
                   <span>Уровень усилий</span>
