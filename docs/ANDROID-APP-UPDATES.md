@@ -1,6 +1,6 @@
 # Infinity Android in-app updates
 
-Android releases are published as signed APKs on GitHub Releases. The Android app checks the repository's Android releases, displays the version and generated release notes, downloads the APK, verifies its SHA-256 digest, and opens Android's package installer. Android always asks the user to confirm installation.
+Android releases are published as signed APKs on GitHub Releases. The Android app shows its installed version and Android's last package-update time. It checks the repository's Android releases, displays the version and generated release notes, downloads the APK, verifies its SHA-256 digest, and opens Android's package installer. The Android Auto-update setting controls automatic checking and downloading; Android still requires confirmation before installation. Android always asks the user to confirm installation.
 
 ## One-time signing setup
 
@@ -31,7 +31,7 @@ Do not paste the keystore, its base64, or either password into issues, pull requ
 ## Release flow
 
 - Pull requests build a debug APK for CI only; they do not publish an update.
-- Each successful push to `main` builds a release APK with the persistent signing key.
+- The first stable release uses the version in `android/src-tauri/tauri.conf.json` (currently `1.0.2`); later successful pushes to `main` increment the patch version and build a release APK with the persistent signing key.
 - The workflow increments the Android version and version code, creates an `android-vX.Y.Z` GitHub Release, and uploads the APK plus `latest.json`. It also refreshes the public `android-updates` branch with the manifest consumed by the app.
 - The Android app checks for a newer Android release at startup, when it returns to the foreground, and every 30 minutes.
 - Downloaded APKs are SHA-256 checked before Android's installer is opened.
