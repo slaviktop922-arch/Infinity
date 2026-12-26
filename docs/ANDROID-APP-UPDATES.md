@@ -32,7 +32,7 @@ Do not paste the keystore, its base64, or either password into issues, pull requ
 
 - Pull requests build a debug APK for CI only; they do not publish an update.
 - Each successful push to `main` builds a release APK with the persistent signing key.
-- The workflow increments the Android version and version code, creates an `android-vX.Y.Z` GitHub Release, and uploads the APK plus `latest.json`.
+- The workflow increments the Android version and version code, creates an `android-vX.Y.Z` GitHub Release, and uploads the APK plus `latest.json`. It also refreshes the public `android-updates` branch with the manifest consumed by the app.
 - The Android app checks for a newer Android release at startup, when it returns to the foreground, and every 30 minutes.
 - Downloaded APKs are SHA-256 checked before Android's installer is opened.
 - Android requires user confirmation. On first use, Android may also ask the user to allow Infinity to request package installations.
