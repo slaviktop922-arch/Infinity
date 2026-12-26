@@ -177,3 +177,14 @@ jobs:
             '{version:$version,versionCode:$versionCode,notes:$notes,apk_url:$apk_url,sha256:$sha256}' \
             > "$RUNNER_TEMP/latest.json"
           gh release upload "$TAG" "$RUNNER_TEMP/latest.json" --clobber
+
+          # Publish a tiny public manifest on a stable branch so the Android
+          # WebView can fetch it directly without GitHub API rate limits.
+          git checkout --orphan android-updates
+          git rm -rf .
+          cp "$RUNNER_TEMP/latest.json" latest.json
+          git add latest.json
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "chore(android): publish Infinity $VERSION update manifest"
+          git push --force origin HEAD:android-updates
